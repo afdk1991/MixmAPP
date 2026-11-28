@@ -1,6 +1,6 @@
 # 全量模块矩阵与统一功能结构方案（2026-11-29）
 
-> 角色：盘点 + MVP 落地 + QA 验收。本轮在既有工作树在途改动之上新增评论链路、媒体协商、SSG/SEO 收口、安全缺陷修复；未做 git commit / push / 生产部署，未改 DNS/NS。
+> 角色：盘点 + MVP 落地 + QA 验收。本轮在既有工作树在途改动之上新增评论链路、媒体协商、SSG/SEO 收口、安全缺陷修复；最终已提交并推送 `main`，经 CI / deploy / Android 工作流发布到 `https://www.mixm.top/`，未改 DNS/NS。
 > 口径基线：`.tmp/full-dev-spec.md`（§1 基线、§2 路由、§4 类别口径、§5 验收、§6 参考文件）。
 > 状态枚举：`live`（真实链路可用）/ `inquiry`（询价/缺货占位）/ `demo`（前端 mock 或只读演示，未接后端）/ `disabled`（缺凭据，503 PROVIDER_DISABLED）/ `planned`（未开通，仅标注）/ `unavailable`（本项目不做）。
 > 证据规则：每条结论挂仓库文件 `路径:行号` 或命令输出；未实测的能力不写成已上线。
@@ -303,7 +303,15 @@
 4. **QA 实测结果**（本轮复测）：`pnpm lint` ✓；`pnpm typecheck` ✓（contracts / ids / api / app 全 Done）；`pnpm --filter @mixmapp/api test` ✓（29 文件通过 / 1 跳过，**249 passed / 9 skipped**，PG 集成测试无库跳过）；`pnpm build:api` ✓；`pnpm build:h5` ✓（dist 新鲜产出，`__MIXMAPP_API_BASE__="https://api.mixm.top/mixmapp/api/v1"`、`__MIXMAPP_MEDIA_BASE__="https://img.mixm.top"` 双注入，Organization/WebSite JSON-LD 存在）；`verify-jamstack.mjs` ✓ **35 通过 / 0 失败**；`provider-readiness.mjs` ✓ 阻断项 0。
 5. **首页商品 / 计数 / 图片链路排查**：公开 API 直连探针返回商品 20 条、摘要 `total=18100/hasMore=true`、一级分类 8 个、推荐分类 6 个；本地 4173 预览首次失败是因为产物注入了跨域绝对 API 源，而 `127.0.0.1:4173` 不在后端 CORS 白名单，浏览器拒收。`.tmp/preview-benchmark.mjs` 在本地 HTML 注入同源 `/mixmapp/api/v1` 并由预览服务反代上游，复测 DOM：20 张商品卡、9 个分类节点、6 个推荐分类、25 张已加载图片、0 张破图；商品缩略图自然尺寸 480×480，未筛选全站总数与摘要一致为 **18,100**。
 6. **图片基址根因收口**：H5 构建包装原先只在显式设置 `MIXMAPP_MEDIA_BASE` 时注入媒体源；未设置时 `client.ts` 只能回退 API origin，导致 `/media/...` 图被拼到 API 域。`scripts/build-h5.mjs` 新增 `resolveMediaBase()`，优先级为环境变量 > `apps/mobile/api-base.json.mediaBase` > 默认 `https://img.mixm.top`；重建后 `index.html` 同时包含 API 与媒体两个全局基址，浏览器网络请求已命中 `https://img.mixm.top/media/products/...-480.jpg`。
-7. **分类计数口径修正**：PG 分类节点原先使用导入缓存 `product_count`，下架商品不会回写缓存，导致树合计 18,419 与在线商品摘要 18,100 不一致；`db/postgres.ts` 的 `listChildCategories` 改为按 `listed is not false`、`c1_id` 或子孙 `c3_id` 实时聚合。前端未筛选首页「全部商品」卡与底部出口优先使用商品摘要总数；选中分类时仍展示该分类后端计数。该 PG 查询需随下一次 API 部署在生产库验证。
+7. **分类计数口径修正**：PG 分类节点原先使用导入缓存 `product_count`，下架商品不会回写缓存，导致树合计 18,419 与在线商品摘要 18,100 不一致；`db/postgres.ts` 的 `listChildCategories` 改为按 `listed is not false` 实时聚合，`c3_id` 有效叶子为权威归属，`c1_id` 仅在叶子缺失或失效时兜底，避免跨一级类目重复计数。前端未筛选首页「全部商品」卡与底部出口优先使用商品摘要总数；选中分类时仍展示该分类后端计数。生产复核：摘要总数 **18,100**，一级分类合计 **18,094**，差额 6 条为缺少有效分类映射的商品；公开商品列表与首页总数以摘要口径为准。
+
+### 4.4 最终生产复核（main `f6b0c27`）
+
+- **工作流**：`ci`、`deploy`、`Android` 三个工作流在最终提交均为 `success`；部署包 job 完成 lint / typecheck / test / build:api / build:h5 / 产物抽检，API + H5 原子发布 job 完成版本断言与线上健康校验。Android 本地 `lintDebug`、`testDebugUnitTest`、`assembleDebug` 通过；CI 因未配置签名 Secrets，仅产出 debug APK，release AAB 未构建。
+- **公开 API**：`/healthz` 200；`/meta` 返回版本 `0.0.2`；`/mall/products/summary` 总数 **18,100**；`/mall/products` 首屏 20 条；`/mall/categories?parent=root` 8 个一级节点；`/home/rcs` 6 条推荐分类；`/home/ggs` 3 条广告位；样例商品评论公开读 200；样例缩略图 `https://img.mixm.top/...-480.jpg` 200 / `image/jpeg`。
+- **首页 DOM**：线上 `https://www.mixm.top/` 注入 API 基址 `https://api.mixm.top/mixmapp/api/v1`、媒体基址 `https://img.mixm.top`；触底后 40 张商品卡、9 个分类节点、6 个推荐分类、44 张图片、0 张破图；首页「全部商品」与列表标题均为 **18,100**。
+- **路由冒烟**：18 个注册路由 HTTP 200；CDP 复测首页、商城、详情、隐私、登录、注册、通行证、关于、注销、本机数据、后台、研究列表、研究详情、助手、404 均有正文渲染，破图 0；收藏 / 购物车 / 订单未登录时按设计跳转登录页。
+- **残留口径**：一级分类合计 18,094，较全站摘要少 6 条孤儿分类商品；短信 / 支付 / 地图 / 推送 / AI 真实链路缺凭据，保持 dev 回退或 `PROVIDER_DISABLED`，未伪造成功。
 
 ---
 
@@ -469,10 +477,10 @@ api 模块 / 适配器（services/api/src/modules/*, adapters/*）
 | O12 | 低 | SSG 仅 Top 500 商品静态化；干净 URL（`/mall/detail/<id>`）与物理目录（`product/`、`category/`）的 nginx / 静态托管映射未配置；两套站点基址不一致（SSG `cloud.mixm.top` vs H5 SEO `www.mixm.top`）；H5 商品快照缺 BreadcrumbList、商城快照无 JSON-LD | `.tmp/seo-static-audit.md` 未完成项 2–5 | 上线前统一站点基址环境变量；补静态托管 rewrite 规则；按流量优先级扩 SSG 商品范围；补 H5 快照结构化数据 |
 | O13 | 低 | PG 评论路径未在真实库跑通：`postgres.integration.test.ts` 无库环境整体跳过；`0025_comments.sql` 未执行活库 migrate | `.tmp/qa-2026-11-29/test.log`（9 skipped） | 准备 PG 集成测试库后跑通双驱动；部署窗口执行迁移并核对索引 |
 | O14 | 信息 | 生产 CORS 白名单内置 localhost / 127.0.0.1 / capacitor://localhost 等壳来源；公网页面不会向这些来源发起带凭据请求 | 安全报告 R11；`config.ts` `BUILTIN_CORS_ORIGINS` | 下次配置评审复核内置清单必要性 |
-| O15 | 信息 | 在途改动保留约束：工作树存在他人并行改动；本轮未 reset / checkout / clean / stash / push，未改 DNS / NS / 注册商 | 规范 §0；`git status --porcelain` 全量保留 | 冲突以并行线负责人为准；上线前统一复核工作树 |
+| O15 | 信息 | 最终提交已排除本地会话令牌、QA 截图、备份、导入清单 CSV 与富化 out 目录；工作树与 `origin/main` 对齐，未改 DNS / NS / 注册商 | 最终 `git status -sb` 为 `## main...origin/main`；`.gitignore` 排除 `/session.json`、`/audit/`、`*.pre-security.bak`、`/docs/*inventory*.csv`、`/tools/product-enrichment/out/` | 后续并行改动继续按路径区分源码/文档/资产与本地临时产物 |
 | O16 | 低 | `provider-check` 自检仅覆盖 sms / pay / map / push；ai、storage 未纳入 readiness 自检口径 | `lib/provider-check.ts:13`（`ProviderKey` 联合类型） | 评估把 ai / storage 纳入 `provider-readiness.mjs` 自检清单 |
-| O17 | 中 | 公网 `mix.top` 注册局 NS 仍委派 Afternic 停放，DNSPod A 记录不是权威；浏览器访问 `www.mix.top` 会落到停放页，API 跨域/TLS 口径受影响。源站直连与 API 公开接口探针健康 | `.tmp` 部署链路记录；本轮直连源站 `healthz`/`meta`/商品摘要探针正常 | 域名归属确认后把 NS 改回 DNSPod 权威，或更换正式域名并同步 API base、CORS、Nginx、证书、媒体源与壳配置 |
-| O18 | 低 | 分类实时计数 SQL 已在本地通过 typecheck/build/单测，但未在真实 PG 执行复核；当前线上仍返回导入缓存计数，分类合计高于在线商品摘要 | `db/postgres.ts` `listChildCategories`；本轮探针树合计 18,419 vs 在线摘要 18,100 | 下次 API 部署窗口在生产 PG 只读执行同口径聚合，核对各分类 count 与 `/mall/products/summary?cat=` 一致后再切换 |
+| O17 | 信息 | 当前生产主域 `mixm.top` / `www.mixm.top` 已解析到源站并通过健康检查；旧域 `www.mix.top` 仍为停放跳转页，与主域不是同一解析状态，需确认是否仍属于项目域名 | 生产探针：`https://www.mixm.top/` 200，`https://api.mixm.top/mixmapp/api/v1/healthz` 200；`https://www.mix.top/` 114 字节停放页 | 域名归属确认后统一旧域跳转 / 证书 / CORS / 媒体源口径；若废弃则从配置与文档移除 |
+| O18 | 低 | 分类实时计数已随 API 发布到生产；摘要总数 18,100，一级分类合计 18,094，差额 6 条商品缺少有效 `c3_id` / `c1_id` 映射，未归入任何一级分类 | 生产 `/mall/categories?parent=root` 与 `/mall/products/summary` 探针；`db/postgres.ts` `listChildCategories` | 后续目录清洗：补齐 6 条孤儿商品分类映射，或在分类树增加「未分类」兜底节点；再核对各分类 count 与 `/mall/products?cat=` 筛选条数一致 |
 
 ### 7.3 边界声明（合规口径）
 
