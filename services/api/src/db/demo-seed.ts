@@ -315,7 +315,7 @@ export async function seedDemoProducts(store: MemoryStore): Promise<number> {
   for (const product of DEMO_PRODUCTS) {
     const existing = await store.mall.products.findById(product.id);
     if (existing) continue;
-    await store.mall.products.insert(product);
+    await store.mall.products.insert({ ...product, isDemo: true });
     added += 1;
   }
   return added;

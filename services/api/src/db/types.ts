@@ -269,6 +269,8 @@ export type ProductRecord = {
   maxOrderQty?: number;
   /** 源站在售标记：false 表示源站已下架，商品保留但不可售 */
   listed?: boolean;
+  /** 本地演示种子商品：不进入公开商城列表 / 总数 / 详情，仅用于联调与历史订单快照回显 */
+  isDemo?: boolean;
   /** 源站原始在售标记（onSale），用于区分「下架」与「缺货」 */
   sourceOnSale?: boolean | null;
   /** 源站库存状态原文（invStatusDesc）。有值时优先于假设库存决定能否下单。 */

@@ -40,8 +40,8 @@ schedule（北京时间每日 02:20）
 
 ### `android.yml`
 
-- 触发：`apps/app/**`、`apps/mobile/**`、`packages/**`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`version.json`、工作流自身变更；PR 同口径；手动 dispatch 可勾选是否同时出 release AAB。
-- 步骤：读 `version.json` → `node scripts/build-h5.mjs`（注入壳内 API 源）→ `pnpm --filter @mixmapp/mobile sync:android`（sync + 注入）→ `android-inject-base.mjs --check` → `setup-java 21` → `testDebugUnitTest`（本地单测，失败阻断）→ `lint`（Android lint，失败阻断）→ `assembleDebug` →（签名 Secrets 齐备时）`bundleRelease` → `Verify APK badging & AAB signature`（`aapt2 dump badging` 核版本 + `jarsigner -verify` 核签名）→ 上传 APK/AAB；无签名 Secrets 时打 `::warning::`，不出 AAB。
+- 触发：`apps/app/**`、`apps/mobile/**`、`packages/**`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`version.json`、工作流自身变更；PR 同口径；支持手动 dispatch。
+- 步骤：读 `version.json` → `node scripts/build-h5.mjs`（注入壳内 API 源）→ `pnpm --filter @mixmapp/mobile sync:android`（sync + 注入）→ `android-inject-base.mjs --check` → `setup-java 21` → `testDebugUnitTest`（本地单测，失败阻断）→ `lint`（Android lint，失败阻断）→ `assembleDebug` →（四项签名 Secrets 同时齐备时）`bundleRelease` → `Verify APK badging & AAB signature`（`aapt2 dump badging` 核版本 + `jarsigner -verify` 核签名）→ 上传 APK/AAB；任一签名 Secrets 缺失时打 `::warning::`，不出 AAB。
 - 本地等价：`pnpm --filter @mixmapp/mobile build:bundle` 直接出已签 AAB（对齐 CI 的 `bundleRelease` 能力）。
 - Android SDK 用 runner 自带，**JDK 固定 21**（`actions/setup-java@v4`，temurin 21；Capacitor 7 按 Java 21 编译，JDK 17 会报「无效的源发行版: 21」）。
 - 壳内 API 源默认 `https://api.mixm.top/mixmapp/api/v1`，可用仓库变量 `vars.MIXMAPP_API_BASE` 覆盖。

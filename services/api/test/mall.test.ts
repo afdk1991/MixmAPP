@@ -72,6 +72,26 @@ describe('商城：商品 / 购物车 / 订单', () => {
     expect(missing.statusCode).toBe(404);
   });
 
+  it('本地演示商品不进入公开列表、总数或详情', async () => {
+    const ctx = await makeApp();
+    app = ctx.app;
+    await ctx.store.mall.products.insert(
+      product({ id: 'mix-demo-1', title: '本地演示品', category: 'featured', isDemo: true }),
+    );
+    await ctx.store.mall.products.insert(product({ id: 'mix-real-1', title: '真实目录品' }));
+
+    const list = await app.inject({ method: 'GET', url: '/api/v1/mall/products' });
+    expect(list.statusCode).toBe(200);
+    expect(list.json().data.map((p: { id: string }) => p.id)).toEqual(['mix-real-1']);
+
+    const summary = await app.inject({ method: 'GET', url: '/api/v1/mall/products/summary' });
+    expect(summary.statusCode).toBe(200);
+    expect(summary.json().data.total).toBe(1);
+
+    const demoDetail = await app.inject({ method: 'GET', url: '/api/v1/mall/products/mix-demo-1' });
+    expect(demoDetail.statusCode).toBe(404);
+  });
+
   it('每页条数只接受 20/50/100，默认 20', async () => {
     const ctx = await makeApp();
     app = ctx.app;

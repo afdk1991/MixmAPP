@@ -449,7 +449,7 @@ export class MallService {
       // 目录源未命中时回退数据库，兼容仍指向库内旧商品的详情链接。
     }
     const product = await this.store.mall.products.findById(productId);
-    if (!product) throw AppError.notFound('商品不存在或已下架');
+    if (!product || product.isDemo) throw AppError.notFound('商品不存在或已下架');
     return this.toProductDto(product, loggedIn);
   }
 

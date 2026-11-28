@@ -212,7 +212,7 @@ const SQL_SPEC_KEY = specKeySql(`specs->>'规格'`);
 
 /** 商品列表 / 计数共用的 WHERE 构造：list 与 count 必须同构，避免筛选后条数与分页结果漂移。 */
 function buildProductWhere(filter: ProductListFilter): { conditions: string[]; params: unknown[] } {
-  const conditions: string[] = ['listed is not false'];
+  const conditions: string[] = ['listed is not false', 'not coalesce(is_demo, false)'];
   const params: unknown[] = [];
   if (filter.category) {
     params.push(filter.category);
@@ -1031,6 +1031,7 @@ export class PgStore implements Store {
              select c.id, c.code, c.name, c.level, c.parent_id, c.sort_no,
                     (select count(*) from products p
                       where p.listed is not false
+                        and not coalesce(p.is_demo, false)
                         and (
                           exists (
                             select 1 from catalog_categories d
@@ -2399,6 +2400,7 @@ function mapProduct(row: Row): ProductRecord {
     qtyStep: Number(row['qty_step'] ?? 1),
     maxOrderQty: Number(row['max_order_qty'] ?? 1000000),
     listed: row['listed'] !== false,
+    isDemo: row['is_demo'] === true,
     sourceOnSale: row['source_on_sale'] == null ? null : row['source_on_sale'] === true,
     sourceInvStatus: (row['source_inv_status'] as string | null) ?? null,
   };

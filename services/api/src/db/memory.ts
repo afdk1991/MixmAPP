@@ -496,6 +496,7 @@ export class MemoryStore implements Store {
     const tokens = buildSearchTokens(filter.keyword);
     return this.productList
       .filter((p) => p.listed !== false)
+      .filter((p) => !p.isDemo)
       .filter((p) => (filter.category ? p.category === filter.category : true))
       .filter((p) => (ctgCategories ? ctgCategories.includes(p.category) : true))
       .filter((p) => (filter.brand ? p.brand === filter.brand : true))
@@ -545,7 +546,7 @@ export class MemoryStore implements Store {
       aggregateCategories: async () => {
         const byCode = new Map<string, { code: string; name: string; count: number }>();
         for (const p of this.productList) {
-          if (p.listed === false) continue;
+          if (p.listed === false || p.isDemo) continue;
           const existing = byCode.get(p.category);
           if (existing) existing.count += 1;
           else byCode.set(p.category, { code: p.category, name: p.categoryName ?? p.category, count: 1 });
@@ -557,7 +558,7 @@ export class MemoryStore implements Store {
         if (parentId) return [];
         const byCode = new Map<string, { id: string; code: string; name: string; level: number; count: number }>();
         for (const p of this.productList) {
-          if (p.listed === false) continue;
+          if (p.listed === false || p.isDemo) continue;
           const existing = byCode.get(p.category);
           if (existing) existing.count += 1;
           else
