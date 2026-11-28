@@ -524,6 +524,8 @@ const error = ref('');
 const checkoutVisible = ref(false);
 const submitting = ref(false);
 const form = ref({ receiverName: '', receiverPhone: '', address: '', remark: '' });
+/** 结算会话幂等键：同一车页提交重试复用，服务端回放首单，避免弱网/连点重复落单。 */
+const orderIdempotencyKey = ref('');
 
 /* ---------- 结算必填项：地址簿 + 配送方式/时间 ---------- */
 const addresses = ref<AddressDto[]>([]);
@@ -980,13 +982,25 @@ async function doClearCart(): Promise<void> {
   }
 }
 
+function orderIdempotencyToken(): string {
+  if (!orderIdempotencyKey.value) {
+    const cryptoObj = typeof crypto !== 'undefined' ? crypto : null;
+    orderIdempotencyKey.value =
+      cryptoObj && typeof cryptoObj.randomUUID === 'function'
+        ? cryptoObj.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+  return orderIdempotencyKey.value;
+}
+
 async function submitOrder(): Promise<void> {
+  if (submitting.value) return;
   // 下单拆有效行：只提交勾选的 A 到货行，失效行留在购物车并给出说明
   if (!selectedLines.value.length) {
     uni.showToast({ title: '请选择要结算的商品', icon: 'none' });
     return;
   }
-  const { receiverName, receiverPhone, address } = form.value;
+  const { receiverName, receiverPhone, address, remark } = form.value;
   // 结算必填项拦截（源站口径）：地址簿未选中且手填地址不完整 → 不可提交
   if (!selectedAddressId.value && address.trim().length < 4) {
     uni.showToast({ title: '请选择收货地址', icon: 'none' });
@@ -1016,15 +1030,54 @@ async function submitOrder(): Promise<void> {
     uni.showToast({ title: '请填写详细地址', icon: 'none' });
     return;
   }
-  // 最终提交入口硬拦截：任何情况下都不调用下单接口，从代码层杜绝误生成真实订单。
-  // 加购、改量、地址、配送方式与时段、确认信息等前置流程保持完整可用。
-  uni.showModal({
-    title: '已拦截 · 不会提交真实订单',
-    content:
-      '当前站点仅用于流程演示：加购、改量、收货地址、配送方式与时间段、订单确认都可以正常操作，但点击提交不会生成订单、不扣减库存、不发起支付。',
-    showCancel: false,
-    confirmText: '我知道了',
-  });
+
+  submitting.value = true;
+  try {
+    const items = selectedLines.value.map((line) => ({
+      productId: line.productId,
+      quantity: line.quantity,
+      ...(line.packUnit ? { packUnit: line.packUnit } : {}),
+      ...(line.packQty != null ? { packQty: line.packQty } : {}),
+    }));
+    const order = await mallApi.createOrder(
+      {
+        receiverName: receiverName.trim(),
+        receiverPhone: receiverPhone.trim(),
+        address: address.trim(),
+        ...(selectedAddressId.value ? { addressId: selectedAddressId.value } : {}),
+        ...(deliveryMethod.value ? { deliveryMethod: deliveryMethod.value } : {}),
+        ...(deliverySlot.value ? { deliverySlot: deliverySlot.value } : {}),
+        ...(remark.trim() ? { remark: remark.trim() } : {}),
+        fromCart: true,
+        items,
+      },
+      orderIdempotencyToken(),
+    );
+    orderIdempotencyKey.value = '';
+    checkoutVisible.value = false;
+    const skippedCount = order.skippedLines?.length ?? 0;
+    const content = skippedCount
+      ? `订单 ${order.orderNo} 已创建；${skippedCount} 件失效商品未进入订单。`
+      : `订单 ${order.orderNo} 已创建，可在订单中查看待支付状态。`;
+    uni.showModal({
+      title: '下单成功',
+      content,
+      showCancel: false,
+      success: () => {
+        void load();
+        goTo(`${ROUTES.orders}?orderNo=${encodeURIComponent(order.orderNo)}`);
+      },
+    });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : '提交订单失败';
+    if (message.includes('登录')) {
+      uni.navigateTo({ url: ROUTES.login });
+      return;
+    }
+    uni.showToast({ title: message, icon: 'none' });
+  } finally {
+    submitting.value = false;
+  }
 }
 
 function goMall(): void {
