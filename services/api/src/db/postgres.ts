@@ -1024,8 +1024,8 @@ export class PgStore implements Store {
       },
       listChildCategories: async (parentId: string | null, opts?: { includeEmpty?: boolean }) => {
         // product_count 是导入时缓存值；下架商品不会自动回写缓存。首页/商城分类计数必须与
-        // 商品列表同一口径（listed is not false）。c3_id 是权威叶子归属；仅在叶子缺失时
-        // 回退 c1_id，避免旧一级归属与叶子路径不一致时同一商品被两个一级分类重复计数。
+        // 商品列表同一口径（listed is not false）。c3_id 是权威叶子归属；仅在叶子缺失或
+        // 指向失效分类时回退 c1_id，避免旧一级归属与有效叶子路径不一致时重复计数。
         const res = await this.pool.query(
           `with category_tree as (
              select c.id, c.code, c.name, c.level, c.parent_id, c.sort_no,
@@ -1035,6 +1035,7 @@ export class PgStore implements Store {
                           exists (
                             select 1 from catalog_categories d
                              where d.id = p.c3_id
+                               and d.is_active
                                and (
                                  d.id = c.id
                                  or d.parent_id = c.id
@@ -1044,7 +1045,13 @@ export class PgStore implements Store {
                                  )
                                )
                           )
-                          or (p.c3_id is null and p.c1_id = c.id)
+                          or (
+                            p.c1_id = c.id
+                            and not exists (
+                              select 1 from catalog_categories d
+                               where d.id = p.c3_id and d.is_active
+                            )
+                          )
                         )
                     )::int as product_count
                from catalog_categories c
