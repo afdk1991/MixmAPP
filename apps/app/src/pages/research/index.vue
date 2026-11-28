@@ -7,8 +7,7 @@
       <!-- ---------- 提问区 ---------- -->
       <view class="rs-hero">
         <text class="eyebrow">DEEP RESEARCH</text>
-        <text class="rs-title">深度研究</text>
-        <text class="rs-lede">提出问题，AI 多轮检索与综合，生成带引用来源的结构化研究报告。</text>
+        <text class="rs-lede">提出问题，AI 多轮搜索与综合，生成带引用来源的结构化研究报告。</text>
 
         <!-- 演示模块显式标注：后端 /ai/research 未上线前，报告由本地工厂生成，避免被当成真实数据 -->
         <view class="rs-demo">
@@ -110,7 +109,7 @@
                 </text>
                 <text class="micro">{{ relativeTime(task.createdAt) }}</text>
                 <text class="rs-hist-sep">·</text>
-                <text class="micro">{{ task.status === 'done' ? `${task.sourcesCount} 个来源` : '多轮检索中' }}</text>
+                <text class="micro">{{ task.status === 'done' ? `${task.sourcesCount} 个来源` : '多轮搜索中' }}</text>
               </view>
             </view>
             <text class="index-arrow mono">→</text>
@@ -233,27 +232,17 @@ function onShellRefresh(): void {
 }
 
 /* ---------- 提问区 ---------- */
+/* 页名已上移到 mx-bar，这里只留 eyebrow + 一行说明的紧凑 meta strip */
 .rs-hero {
-  padding: calc(40rpx + var(--mx-safe-top)) $sp-4 $sp-4;
+  padding: $sp-4 $sp-4 $sp-4;
   background:
     radial-gradient(80% 120% at 94% 0%, rgba(15, 157, 143, 0.1), rgba(15, 157, 143, 0) 56%),
     $paper;
 }
 
-.rs-title {
-  display: block;
-  margin-top: $sp-3;
-  font-family: $font-display;
-  font-size: $fs-h1;
-  font-weight: 800;
-  line-height: $lh-tight;
-  letter-spacing: $ls-tight;
-  @include mx-gradient-text;
-}
-
 .rs-lede {
   display: block;
-  margin-top: $sp-3;
+  margin-top: 8rpx;
   padding-right: $sp-4;
   font-size: $fs-meta;
   line-height: $lh-body;

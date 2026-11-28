@@ -727,6 +727,7 @@ export class AuthService {
     if (record.expiresAt.getTime() < Date.now()) throw AppError.unauthorized('刷新令牌已过期');
     const user = await this.store.users.findById(record.userId);
     if (!user) throw AppError.unauthorized('账号不存在');
+    if (user.status !== 'active') throw new AppError('FORBIDDEN', '账号已被冻结');
 
     const nextTokens = await this.issueTokens(user);
     await this.store.refreshTokens.revoke(hash, sha256Hex(nextTokens.refreshToken));

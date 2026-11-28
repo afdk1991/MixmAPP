@@ -2,14 +2,8 @@
   <view class="page page--auth mx-ime-pad">
     <mx-bar compact title="注册" />
 
-    <view class="brand">
-      <mx-logo size="md" tone="ink" sub="MIXMAPP ACCOUNT" />
-      <text class="brand-note mono">ISSUING DESK · 现场签发通行证</text>
-    </view>
-
     <view class="head">
       <text class="eyebrow">NEW CITIZEN</text>
-      <text class="title">创建 MixmAPP 账号</text>
       <text class="hint">注册即签发星际联邦通行证，并分配唯一的 MixmAPP 星际联邦通行证公民编号，可作为登录名与对外展示 ID。</text>
     </view>
 
@@ -247,8 +241,6 @@ import {
   buildPrivacyConsent,
   recordPrivacyConsent,
 } from '../../privacy';
-import MxLogo from '../../components/mx-logo/mx-logo.vue';
-
 const mode = ref<'phone' | 'email' | 'username' | 'onekey'>('phone');
 const phone = ref('');
 const code = ref('');
@@ -447,41 +439,16 @@ async function oauthLogin(provider: 'wechat' | 'qq' | 'github' | 'apple'): Promi
 .page {
   min-height: 100vh;
   background: $paper;
-  padding: $sp-5 $sp-4 calc($sp-8 + var(--mx-safe-bottom) + var(--mx-ime-bottom));
+  padding: $sp-4 $sp-4 calc($sp-8 + var(--mx-safe-bottom) + var(--mx-ime-bottom));
 }
 
-/* ---------- 品牌区 ---------- */
-.brand {
-  display: flex;
-  flex-direction: column;
-  gap: $sp-2;
-  margin-bottom: $sp-5;
-}
-
-.brand-note {
-  font-size: $fs-micro;
-  letter-spacing: $ls-label;
-  color: $ink-4;
-}
-
-/* ---------- 页眉 ---------- */
+/* ---------- 页眉：eyebrow + 提示一行（页面名在 mx-bar，这里不重复） ---------- */
 .head {
   margin-bottom: $sp-4;
 }
 
-.title {
-  display: block;
-  margin-top: 18rpx;
-  font-family: $font-display;
-  font-size: $fs-h1;
-  font-weight: 800;
-  line-height: $lh-tight;
-  letter-spacing: $ls-tight;
-  @include mx-gradient-text;
-}
-
 .head .hint {
-  margin-top: 14rpx;
+  margin-top: 8rpx;
 }
 
 /* ---------- 模式切换 ---------- */

@@ -27,9 +27,16 @@ const SKIP = new Set([
   '.screenshots',
   // .tmp/ 同样是 .gitignore 排除的临时调试脚本目录（并行会话共用），不属于仓库源码。
   '.tmp',
+  // .gitignore 第 43 行整目录排除：hznzcn 女装并行迁移线的本地探针/导入器，收口前不入库，
+  // 不属于本轮仓库源码，不参与规则检查（与其它 gitignore 排除目录同口径）。
+  'hznzcn-importer',
 ]);
 // .gitignore 写的是 /2026-*-*/，即顶层「2026-xx-xx」日期归档目录；用正则表达同一语义。
 const DATE_ARCHIVE_DIR = /^20\d{2}-\d{2}-\d{2}$/;
+// 目录名前缀黑名单：SKIP 按「目录名」匹配，无法表达嵌套路径。
+// ui-review/site 是本地 UI 审计工具的 H5 构建产物（整目录已被 .gitignore 排除），
+// 其中的压缩代码必然带 console.log，不属于仓库源码口径。
+const SKIP_PATH_PREFIXES = ['ui-review/site/'];
 const EXT = new Set(['.ts', '.js', '.mjs', '.vue']);
 
 const violations = [];
@@ -39,8 +46,11 @@ function walk(dir) {
     if (SKIP.has(entry) || DATE_ARCHIVE_DIR.test(entry)) continue;
     const full = join(dir, entry);
     const stat = statSync(full);
-    if (stat.isDirectory()) walk(full);
-    else if (EXT.has(extname(full))) check(full);
+    if (stat.isDirectory()) {
+      const relDir = relative(ROOT, full).replaceAll('\\', '/') + '/';
+      if (SKIP_PATH_PREFIXES.some((prefix) => relDir.startsWith(prefix))) continue;
+      walk(full);
+    } else if (EXT.has(extname(full))) check(full);
   }
 }
 

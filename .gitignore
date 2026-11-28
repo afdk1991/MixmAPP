@@ -70,3 +70,15 @@ prod-cookie.txt
 credentials*.txt
 secrets*.txt
 probe-output.txt
+/session.json
+
+# 本地 QA 截图 / 布局审计与排查备份，可由脚本重跑生成
+/audit/
+*.pre-security.bak
+/privacy-part*.png
+
+# 导入清单快照（含源站 URL，迁移线收口前不进版本库）
+/docs/*inventory*.csv
+
+# 富化工具的本地产出报告（源码入库，out 目录重跑生成）
+/tools/product-enrichment/out/

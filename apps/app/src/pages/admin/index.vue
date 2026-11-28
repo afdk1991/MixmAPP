@@ -1,6 +1,6 @@
 <template>
   <view class="page admin-page">
-    <mx-bar />
+    <mx-bar title="管理后台" />
 
     <!-- ---------- 深场页头 ---------- -->
     <view class="head">
@@ -589,7 +589,7 @@ onLoad(() => {
   display: block;
   margin-top: 10rpx;
   font-family: $font-display;
-  font-size: $fs-h1;
+  font-size: $fs-h3;
   font-weight: 800;
   line-height: $lh-tight;
   letter-spacing: $ls-tight;

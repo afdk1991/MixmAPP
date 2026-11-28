@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Android 15（targetSdk 35）会强制 edge-to-edge。本应用已改为真正的 edge-to-edge，
-         这里关闭历史上的 opt-out，避免两套策略互相打架。
-         系统栏透明、图标明暗统一由 MainActivity.setupEdgeToEdge() 在运行时接管。 -->
+    <!-- Android 15（targetSdk 35）起强制 edge-to-edge；targetSdk 36 下
+         windowOptOutEdgeToEdgeEnforcement 已被系统忽略，故不再声明该 opt-out。
+         系统栏透明、图标明暗与安全区下发统一由 MainActivity 的
+         setupEdgeToEdge() / applyWindowInsets() 在运行时接管。 -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
@@ -12,6 +13,5 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowOptOutEdgeToEdgeEnforcement">false</item>
     </style>
 </resources>

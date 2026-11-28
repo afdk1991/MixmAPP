@@ -100,18 +100,20 @@
 | 商城 | 未登录门禁文案缩为「价格与库存 登录可见」并禁止折行；登录门禁下不再渲染本地 `余 0` 库存 chip；商品卡恢复参差高度，避免拉伸后右列出现大片空白 | `pages/mall/index.vue` `.p-thousand-item--gated` `.status-chip` |
 | 全局 | `.sec-title` 去渐变改墨色；`.btn--disabled` 改中性面可读；`.btn--ghost` 改用墨色 16% 细边；`.btn-text` 改 `color:inherit`，ghost 按钮不再白字落白底；购物车/订单/收藏页大标题改墨色；关于页 `.block-title`、详情页标题与「购买方式」去渐变；100% 折扣不再展示 | `styles/theme.scss`、`pages/me/index.vue`、`pages/settings/about.vue`、`pages/mall/detail.vue` |
 | 我的 | 分节标题改 block 左对齐墨色；头像改 `$brand-soft` 圆底 + `mx-icon user`；「更换头像」改 `btn--sm btn--block`；`.link-row` 改 grid 两行；设备号中段省略展示，避免 UUID 折行 | `pages/me/index.vue` `.sec-head` `.link-row` `shortDeviceId()` |
+| 桌面顶栏 | ≥1000px 隐藏移动端 `home-head`，只保留 `mx-bar` 的品牌 + 一级导航，消除同一页两条顶栏、logo 与购物车入口重复的问题 | `pages/index/index.vue` `.home-head` 媒体查询 |
 
 **构建核验**：Phase 3 三次重建均在删除 `dist` 后带 `MIXMAPP_API_BASE=/mixmapp/api/v1` 执行，构建日志确认「已注入 API 源（同域相对路径）」，并在同一条命令内读回 `index.html`，`window.__MIXMAPP_API_BASE__` 为 `/mixmapp/api/v1`；本地 4173 预览的反代健康检查返回 200。
 
 ### 5.2 Phase 3 截图核对（390×844，H5 构建产物）
 
-截图统一存于 `docs/screenshots/benchmark-2026-11-24/`，本轮 14 张全部替换为最终构建产物：
+截图统一存于 `docs/screenshots/benchmark-2026-11-24/`，本轮 15 张全部替换为最终构建产物：
 
 | 截图 | 核对结论 |
 |---|---|
 | `home.png` | 四个快捷入口统一为自有线性图标；底部商城 tab 与页内袋形一致；精选卡片保持方图 + 序号 + 价格层级 |
 | `mall.png` | 登录门禁合并为一行且不折行；未登录不再出现「在售 · 余 0」；商品卡与询价卡各自高度，无拉伸留白 |
 | `mall-desktop.png` | 1280 宽四栏、封面 1:1、单卡不超过 320px；顶部导航选中态清晰 |
+| `home-desktop.png` | 1280 宽首页只保留一条 `mx-bar` 顶栏（品牌 + 一级导航），不再出现第二条 logo/购物车栏；搜索、快捷入口、精选流从导航下方开始 |
 | `detail.png` | 商品标题与「购买方式」改墨色；无 100% 折扣噪音；购买方式、库存门禁与规格表层级清楚 |
 | `me.png` | 分节标题左对齐墨色；头像为浅底线性人像；「更换头像」文字可读；链接行标题/说明两行不再截断；设备号单行省略 |
 | `cart.png` | 长标题、徽章、单位、库存分层；步进器显示包装数 2 且包装行写「2 盒」；零优惠行已收掉 |
@@ -159,7 +161,7 @@
 
 ## 7. 验收与回滚
 
-- 验收：`pnpm build:h5` 通过；390×844 截图逐页核对（首页、商城、详情、我的、购物车、订单、收藏、关于、登录、研究列表、研究详情、隐私政策、后台）；1280 宽核对桌面四栏；深色主题下卡片与价格仍可读；触控目标不小于 88rpx；自有图标在 20–52px 下可辨认，tabBar 与页内袋形一致。
+- 验收：`pnpm build:h5` 通过；390×844 截图逐页核对（首页、商城、详情、我的、购物车、订单、收藏、关于、登录、研究列表、研究详情、隐私政策、后台）；1280 宽核对桌面四栏与首页单顶栏；深色主题下卡片与价格仍可读；触控目标不小于 88rpx；自有图标在 20–52px 下可辨认，tabBar 与页内袋形一致。
 - 已知边界：隐私政策正文长度超过单张截图上限，核对覆盖前 3 节；后 11 节复用同一 `.section` / `.collect-card` 结构，改动随全局样式一起生效。
 - 回滚：改动集中在 14 个页面文件 + `theme.scss` / `uni.scss` / `app-shell.scss` + `mx-icon` 组件 + `static/tab/mall*.png` + 1 个构建脚本，`git diff` 可直接反向应用；不涉及数据、接口与路由。
 
@@ -174,3 +176,61 @@
 - 得物购物链路与商品详情页要素 — <https://www.woshipm.com/evaluating/5299808.html/comment-page-1>
 - 移动端商品详情页吸底加购栏的转化依据 — <https://helpcenter.everspring.app/en/help/articles/9385270-how-to-design-the-ideal-product-detail-page>
 - Linear / Stripe 定价与首页结构拆解 — <https://csscreme.com/inspiration/best-saas-pricing-pages>、<https://moda.app/blog/saas-landing-page>
+
+***
+
+## 9. 后续专项：全站「两个顶部」收敛（2026-11-25）
+
+### 9.1 根因清单（按页面 / 断点 / 来源）
+
+先说结论：这不是"两条导航栏"。`pages.json` 的 `globalStyle.navigationStyle` 早已是 `custom`，Capacitor 壳是 `NoActionBar` + edge-to-edge（`activity_main.xml` 只有一个 WebView），`manifest.json` 的 `app-plus` 段没有 `titleNView` —— H5 与 APK 都没有原生标题栏。DOM 探针在 390/768/1000/1280/1440 上逐页只找到 1 条 `position:fixed` 顶栏。
+
+真正的重复是「1 条 `mx-bar` + 1 块页面自带 hero」：
+
+| 页面 | 断点 | 第二块"顶部"的来源 |
+| --- | --- | --- |
+| 商城 `pages/mall/index` | 全断点 | `mx-bar` 无 title 只有 logo；下方 hero 再写 display 级「商城」 |
+| 购物车 `pages/cart/index` | 全断点 | 同上，「购物车」写两遍 |
+| 通行证 `pages/me/index` | 全断点 | bar logo + hero「星际联邦通行证」+ 通行证卡内第二枚 `mx-logo` 胶囊 |
+| 收藏 `pages/me/favorites` | 全断点 | bar「我的收藏」+ hero「收藏夹」 |
+| 订单 `pages/orders/index` | 全断点 | bar「我的订单」+ hero「通行证订单」 |
+| 研究 `pages/research/index` | 全断点 | bar「研究助手」+ hero「深度研究」 |
+| 智能助手 `pages/assistant/index` | 全断点 | bar 与 hero 完全同名「智能助手」 |
+| 登录 / 注册 `pages/auth/*` | 全断点 | bar 标题 + 紧贴 bar 的 brand 块（第二枚 `mx-logo`）+ hero「欢迎回来」/「创建 MixmAPP 账号」 |
+| 关于 `pages/settings/about` | 全断点 | bar「关于 MixmAPP」+ 深色品牌面板内的 `mx-logo` 胶囊 |
+| 后台 `pages/admin/index` | 全断点 | bar 只有 logo；深场面板再用 display 字号写「数据库落点」 |
+| 隐私 `pages/legal/privacy` | 全断点 | bar + display 级标题 |
+| 商品详情 `pages/mall/detail` | ≥1000 | 真·第二条：`.mx-sticky-bar` 只写了 `position:fixed` 却没锚底，桌面双栏下 static 位置落在视口顶部（0–65px），与 49px 的 `mx-bar` 叠在一起，露出 16px 白条 |
+| 首页 `pages/index/index` | ≥1000 | 上轮已修（`.home-head` 在 1000px 媒体查询内隐藏），本轮只校核 |
+| 隐私 gate 态 | 全断点 | 同一根因：未锚底的结算条被推到长文档末尾，「同意并继续」实际不可达 |
+
+### 9.2 根部修法：`.mx-sticky-bar` 显式锚底
+
+`position: fixed` 不写 `bottom` 时会停在文档流原位，而不是贴住视口底边。补上 `bottom: 0` 后：
+
+- 详情页桌面端的"第二条顶栏"消失，吸底询价/加购条真正贴底；
+- 隐私 gate 的「同意并继续」重新可达；
+- 滚动按钮 `site-scroll-buttons.ts` 的避让逻辑（只认"真正贴在视口底部"的条）随之生效。
+
+### 9.3 页面收敛规则（Rule T）
+
+1. `mx-bar` 是全站唯一顶栏，每个断点只出现一条；页面名写进 `mx-bar` 的 `title`。
+2. bar 下方只保留紧凑 meta strip（`eyebrow` + 一行计数/说明，整块 ≤56px），不再出现 `$fs-h1` 级别的第二个页面标题。
+3. 页面内分区标题（推荐看看 / 按类找货 / 服务端能力 / 设备与网络 …）是内容层级，保留。
+4. 顶部区域不再出现第二枚 `mx-logo` 胶囊：登录/注册删 brand 块，关于页与通行证卡改用纯文字字标。
+5. 首页保持双态各一条：<1000 用 static `home-head`，≥1000 用 `mx-bar`（品牌 + 一级导航）。
+
+### 9.4 落地清单
+
+- 页面模板：`mall/index`、`cart/index`、`me/index`、`me/favorites`、`orders/index`、`research/index`、`assistant/index`、`settings/about`、`settings/account-delete`、`admin/index`、`auth/login`、`auth/register`、`legal/privacy`（research/detail、local-data、not-found、mall/detail、index 只校核）。
+- 样式：`styles/app-shell.scss` 的 `.mx-sticky-bar` 增加 `bottom: 0`；各页 hero 的 padding / 字号 / 颜色按样板收紧（`$sp-5`→`$sp-4`、`$acc-2`/`$acc-6`→`$ink-3`、margin `10rpx`→`8rpx`）。
+- 配置：`apps/app/src/pages.json` 18/18 页面全部显式 `"navigationStyle": "custom"`（新增 15 处，保留 3 处），不再依赖 `globalStyle` 继承。
+- 原生壳核查报告：`.tmp/topbar-native-audit.md`（逐文件行号依据 + 真机排查顺序）。
+
+### 9.5 验收证据
+
+- 构建：`MIXMAPP_API_BASE=/mixmapp/api/v1 MIXMAPP_MEDIA_BASE=https://img.mixm.top pnpm build:h5`，产物 `index.html` 实测注入 `window.__MIXMAPP_API_BASE__="/mixmapp/api/v1"`。
+- 探针：19 个路由 × 5 个断点（390/768/1000/1280/1440）= 95 组合，判据为「固定顶栏恰好 1 条 + 顶部 `mx-logo` 组件 ≤1 + 顶部 260px 内无 2× 正文基准字号的 display 标题」，结果 **0 处异常**；首页低断点按 static 头单独放行、隐私 gate 按 0 条顶栏单独放行。
+- 截图：`docs/screenshots/topbar-2026-11-25/`（19 页 × 390 / 1280，共 38 张）。
+- 复跑命令：`node .tmp/preview-benchmark.mjs`（4173 预览）→ `node .tmp/verify-topbar.mjs`（探针 + 截图）。
+- 未改动：路由、接口、埋点、隐私 gate 逻辑、后台鉴权、tabBar 与吸底栏业务行为。

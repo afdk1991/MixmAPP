@@ -17,12 +17,8 @@ on:
       - 'apps/mobile/**'
       - 'packages/**'
       - 'version.json'
+  # release AAB 由 HAS_SIGNING（签名 Secrets 是否齐全）自动控制，无需额外输入参数。
   workflow_dispatch:
-    inputs:
-      release:
-        description: '同时构建 release AAB（需要签名 Secrets）'
-        type: boolean
-        default: false
 
 concurrency:
   group: android-${{ github.ref }}
@@ -85,6 +81,13 @@ jobs:
         # Windows 提交的 gradlew 会丢可执行位，这里显式补回，避免 Permission denied(126)
         run: chmod +x apps/mobile/android/gradlew
 
+      # 质量门禁：单测与 lint 先于出包，任一失败即阻断后续构建/上传。
+      - name: Unit tests (local JVM)
+        run: node scripts/android-build.mjs testDebugUnitTest --no-daemon
+
+      - name: Android lint
+        run: node scripts/android-build.mjs lintDebug --no-daemon
+
       - name: Assemble debug APK
         # 统一走 scripts/android-build.mjs（自动挑 JDK 21），与本地 build:debug 同一入口；
         # android-build.mjs 内部把 cwd 切到 apps/mobile/android，故这里无需 working-directory。
@@ -120,6 +123,29 @@ jobs:
           name: mixmapp-debug-apk-${{ steps.version.outputs.version_name }}
           path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Verify APK badging & AAB signature
+        if: env.HAS_SIGNING == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find apps/mobile/android/app/build/outputs/apk/debug -name '*.apk' -print -quit)
+          test -n "$APK" || { echo "::error::未找到 debug APK，无法做 badging 校验"; exit 1; }
+          AAPT2=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -type f -name aapt2 -print 2>/dev/null | sort -V | tail -1)
+          test -n "$AAPT2" || { echo "::error::未找到 aapt2，无法做 badging 校验"; exit 1; }
+          BADGING=$("$AAPT2" dump badging "$APK")
+          echo "$BADGING" | grep -q "name='top.mixm.app'" || { echo "::error::APK 包名不是 top.mixm.app"; exit 1; }
+          echo "$BADGING" | grep -q "targetSdkVersion:'36'" || { echo "::error::APK targetSdkVersion 不是 36"; exit 1; }
+          echo "APK badging OK: $(echo "$BADGING" | head -1)"
+
+          AAB=$(find apps/mobile/android/app/build/outputs/bundle/release -name '*.aab' -print -quit)
+          test -n "$AAB" || { echo "::error::未找到 release AAB，无法做签名校验"; exit 1; }
+          ENTRIES=$(unzip -Z1 "$AAB")
+          echo "$ENTRIES" | grep -qE '^META-INF/[^/]+\.(SF|RSA)$' || { echo "::error::AAB 缺少签名块（META-INF/*.SF / *.RSA）"; exit 1; }
+          VERIFY=$(jarsigner -verify "$AAB" 2>&1)
+          echo "$VERIFY" | head -5
+          echo "$VERIFY" | grep -qiE 'verified|已验证' || { echo "::error::AAB 签名校验失败"; exit 1; }
+          echo "AAB signature OK: $AAB"
 
       - name: Upload AAB
         if: env.HAS_SIGNING == 'true'

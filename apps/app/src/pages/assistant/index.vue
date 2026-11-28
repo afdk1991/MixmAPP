@@ -4,7 +4,6 @@
 
     <view class="head">
       <text class="eyebrow">ASSISTANT</text>
-      <text class="title">智能助手</text>
       <text class="sub mono">{{ aiState === 'dev' ? 'DEV ECHO' : 'LIVE AI' }}</text>
     </view>
 
@@ -93,27 +92,17 @@ async function send(): Promise<void> {
   flex-direction: column;
 }
 
+/* 页眉：eyebrow + 等宽状态行（页面名在 mx-bar，这里不重复） */
 .head {
-  padding: $sp-5 4rpx $sp-3;
-}
-
-.title {
-  display: block;
-  margin-top: 16rpx;
-  font-family: $font-display;
-  font-size: $fs-h1;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  line-height: $lh-tight;
-  @include mx-gradient-text;
+  padding: $sp-4 4rpx $sp-4;
 }
 
 .sub {
   display: block;
-  margin-top: 10rpx;
+  margin-top: 8rpx;
   font-size: $fs-micro;
   letter-spacing: 2rpx;
-  color: $acc-6;
+  color: $ink-3;
 }
 
 .demo-note {

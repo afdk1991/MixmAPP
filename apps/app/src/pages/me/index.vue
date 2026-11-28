@@ -1,10 +1,9 @@
 <template>
   <view class="page mx-ime-pad">
-    <mx-bar />
+    <mx-bar title="通行证" />
 
     <view class="page-head">
       <text class="eyebrow">INTERSTELLAR FEDERATION</text>
-      <text class="page-title">星际联邦通行证</text>
     </view>
 
     <block v-if="user">
@@ -13,7 +12,10 @@
         <view class="pass-foil" />
 
         <view class="pass-head">
-          <mx-logo size="md" tone="light" sub="INTERSTELLAR FEDERATION" />
+          <view class="pass-word">
+            <text class="pass-word-mark">MixmAPP</text>
+            <text class="pass-word-sub mono">INTERSTELLAR FEDERATION</text>
+          </view>
           <view class="tag tag--dark pass-state" :class="{ 'pass-state--guest': user.isGuest }">
             <text class="pass-state-text mono">{{ user.isGuest ? 'GUEST' : 'CITIZEN' }}</text>
           </view>
@@ -487,7 +489,6 @@ import {
   type ThemeMode,
   type ThemePref,
 } from '../../theme';
-import MxLogo from '../../components/mx-logo/mx-logo.vue';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
 
 /* 主题三态：默认「跟随系统」，与历史行为一致；手动选择由 theme.ts 持久化。 */
@@ -920,6 +921,11 @@ onShow(() => {
   padding: $sp-4 $sp-3 calc(140rpx + var(--mx-tabbar-h) + var(--mx-safe-bottom) + var(--mx-ime-bottom));
 }
 
+/* 页头只留 eyebrow：页面名在 mx-bar，全局 .page-head 的 $sp-5 顶距收紧到 $sp-4 */
+.page-head {
+  padding: $sp-4 $sp-4 $sp-3;
+}
+
 /* ---------- 深场通行证 ---------- */
 .pass {
   position: relative;
@@ -950,6 +956,30 @@ onShow(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+}
+
+/* 通行证卡内的字标：与顶栏共用同一枚品牌信息，但不再重复 mx-logo 胶囊 */
+.pass-word {
+  position: relative;
+  z-index: 2;
+}
+
+.pass-word-mark {
+  display: block;
+  font-family: $font-display;
+  font-size: $fs-h2;
+  font-weight: 800;
+  letter-spacing: $ls-tight;
+  line-height: 1.05;
+  color: $on-deep;
+}
+
+.pass-word-sub {
+  display: block;
+  margin-top: 6rpx;
+  font-size: $fs-micro;
+  letter-spacing: $ls-label;
+  color: $on-deep-2;
 }
 
 .pass-state {

@@ -2,9 +2,10 @@
 <resources>
     <!--
         uiMode(night) 的资源优先级高于 version(v35)，因此 night + v35 组合目录需要
-        显式再声明一次，避免深色系统下回落到旧的 opt-out 配置。
+        显式再声明一次，保证深色系统下的系统栏图标明暗与浅色目录不互相覆盖。
         H5 已有真实深色主题，夜间必须用浅色系统栏图标（windowLight*=false），
         否则深底上会出现近乎不可见的深色图标。
+        targetSdk 36 下 windowOptOutEdgeToEdgeEnforcement 已被系统忽略，故不再声明。
     -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
@@ -14,6 +15,5 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowOptOutEdgeToEdgeEnforcement">false</item>
     </style>
 </resources>

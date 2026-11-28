@@ -266,7 +266,7 @@ type RawResponse = { statusCode: number; data: unknown };
 
 function rawRequest(options: {
   url: string;
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   data?: unknown;
   headers?: Record<string, string>;
 }): Promise<RawResponse> {
@@ -376,7 +376,7 @@ async function ensureRefreshed(): Promise<boolean> {
 export async function apiRequest<T>(
   path: string,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     data?: unknown;
     auth?: boolean;
     headers?: Record<string, string>;

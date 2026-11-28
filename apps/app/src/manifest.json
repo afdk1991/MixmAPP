@@ -28,7 +28,7 @@
           "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\"/>"
         ],
         "minSdkVersion": 23,
-        "targetSdkVersion": 34,
+        "targetSdkVersion": 36,
         "abiFilters": ["armeabi-v7a", "arm64-v8a"]
       },
       "ios": {

@@ -337,6 +337,8 @@ export class MallService {
       ...(product.maxOrderQty != null ? { maxOrderQty: product.maxOrderQty } : {}),
       ...(product.sourceInvStatus ? { sourceInvStatus: product.sourceInvStatus } : {}),
       ...(stockConfidence ? { stockConfidence } : {}),
+      // 详情富化结果（0024）：非空时随详情下发；溯源快照是派生内容，不在 stripUpstreamFields 剥离范围内。
+      ...(product.enrichment ? { enrichment: product.enrichment } : {}),
       inStock: this.isInStock(product),
     };
     // 源站登录门禁：匿名视角屏蔽折后价 / 库存 / 库存状态；

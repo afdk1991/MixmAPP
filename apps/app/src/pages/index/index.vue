@@ -28,6 +28,31 @@
 
       <view class="body">
         <!-- ============================================================
+             首屏 Hero：品牌定位 + 主搜索入口前置。只放静态定位与能力说明，
+             价格、库存、账号状态、收藏与购物车状态全部由动态 API 接管。
+             ============================================================ -->
+        <view v-if="!searchActive" class="home-hero">
+          <view class="home-hero__main">
+            <text class="home-hero__kicker mono">INDUSTRIAL HARDWARE</text>
+            <text class="home-hero__title">工业标准件，按规格快速找货</text>
+            <text class="home-hero__sub">分类、规格与项目号检索贯通手机网页与安卓端；账号、购物车和订单在各端同步。</text>
+          </view>
+          <view class="home-hero__chips">
+            <text class="home-hero__chip mono">{{ heroCategoryText }}</text>
+            <text class="home-hero__chip mono">规格检索</text>
+            <text class="home-hero__chip mono">多端通用</text>
+          </view>
+          <view class="home-hero__actions">
+            <view class="btn btn--deep btn--sm" hover-class="is-press" @tap="go(ROUTES.mall)">
+              浏览商城
+            </view>
+            <view class="btn btn--ghost btn--sm" hover-class="is-press" @tap="go(ROUTES.assistant)">
+              找助手
+            </view>
+          </view>
+        </view>
+
+        <!-- ============================================================
              搜索：首屏主控件。行为完全沿用原实现（输入即检 + 320ms 防抖 + 五态），
              只改位置与权重，不重写数据层。
              ============================================================ -->
@@ -199,7 +224,7 @@
               >
                 <text class="cat-no mono">00</text>
                 <text class="cat-name">全部商品</text>
-                <text class="cat-count mono">{{ totalCountText }} 件</text>
+                <text class="cat-count mono">{{ allCountText }} 件</text>
               </view>
               <view
                 v-for="(cat, index) in tabCategories"
@@ -582,13 +607,27 @@ const tabCategories = computed(() =>
 
 const totalCount = computed(() => tabCategories.value.reduce((sum, item) => sum + (item.count || 0), 0));
 const totalCountText = computed(() => (totalCount.value > 0 ? totalCount.value.toLocaleString('en-US') : '—'));
+/**
+ * 「全部商品」卡片总数优先取商品摘要服务端口径；分类缓存计数可能滞后于下架状态。
+ * 已选中分类时摘要数字只代表该分类，全部卡片仍回落到分类汇总，避免把分类数误写成全站数。
+ */
+const allCountText = computed(() =>
+  !activeCategory.value && matchedTotal.value != null && matchedTotal.value > 0
+    ? matchedTotal.value.toLocaleString('en-US')
+    : totalCountText.value,
+);
 
 /**
  * 目录出口文案：带上一级分类合计件数，说明完整目录规模有多大。
  * 合计为 0（分类还没加载 / 接口失败）时回落到不带数字的文案，避免出现「查看全部 0 件」。
  */
 const catalogAllLabel = computed(() =>
-  totalCount.value > 0 ? `去商城看全部 ${totalCountText.value} 件商品` : '去商城浏览全部商品',
+  totalCount.value > 0 ? `去商城看全部 ${allCountText.value} 件商品` : '去商城浏览全部商品',
+);
+
+/** Hero 类目文案：分类未加载时不显示 0 类，避免首屏出现空计数。 */
+const heroCategoryText = computed(() =>
+  tabCategories.value.length ? `${tabCategories.value.length} 个类目` : '类目筛选',
 );
 
 /* ---------- 搜索：输入即检（320ms 防抖），提交/点按立即搜索 ----------
@@ -1064,6 +1103,67 @@ function onShellRefresh(): void {
 /* ---------- 搜索：首屏主控件，纸面白壳 + 发丝描边 ---------- */
 .body {
   padding: $sp-3 var(--home-pad) 0;
+}
+
+/* ---------- 首屏 Hero ---------- */
+.home-hero {
+  margin-bottom: $sp-4;
+  padding: $sp-4 $sp-3;
+  background: $shell;
+  border: 1rpx solid $paper-3;
+  border-radius: $r-shell;
+  box-shadow: $shadow-card;
+}
+
+.home-hero__main {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.home-hero__kicker {
+  font-size: 22rpx;
+  letter-spacing: $ls-label;
+  color: $brand;
+}
+
+.home-hero__title {
+  font-family: $font-display;
+  font-size: $fs-h1;
+  font-weight: 700;
+  line-height: $lh-tight;
+  letter-spacing: $ls-tight;
+  color: $ink;
+}
+
+.home-hero__sub {
+  max-width: 620rpx;
+  font-size: $fs-meta;
+  line-height: $lh-body;
+  color: $ink-2;
+}
+
+.home-hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: $sp-3;
+}
+
+.home-hero__chip {
+  padding: 8rpx 16rpx;
+  background: $paper-2;
+  border: 1rpx solid $paper-3;
+  border-radius: $r-pill;
+  font-size: 22rpx;
+  color: $ink-2;
+}
+
+.home-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-2;
+  margin-top: $sp-3;
 }
 
 .search {
@@ -2211,6 +2311,20 @@ function onShellRefresh(): void {
 @media (min-width: 768px) {
   .body {
     padding: 24px 32px 0;
+  }
+
+  .home-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 24px;
+    padding: 32px;
+  }
+
+  .home-hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 0;
   }
 
   .search--home {

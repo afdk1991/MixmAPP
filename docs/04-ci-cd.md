@@ -9,18 +9,23 @@
 ```
 push / PR
    │
-   ├─ ci.yml            门禁（规则/类型/测试/构建）+ 三端产物 artifact
-   ├─ android.yml       H5 → Capacitor sync → gradlew → APK/AAB artifact
-   └─ deploy.yml（仅 main / tag）
-        ├─ build                重新跑门禁并打发布包
-        ├─ static               Cloudflare Pages 发布 H5
-        └─ api                  SSH 上传 → 原子发布 → 线上健康校验
+   ├─ ci.yml            门禁（版本/域名/规则/类型/测试/构建/健康检查）+ 三端产物 artifact
+   ├─ android.yml       H5 → Capacitor sync → 单测/lint → assembleDebug → badging+AAB 验签 →（签名 Secrets 齐备）bundleRelease
+   └─ deploy.yml（仅 main push / 手动 dispatch；v* tag 不触发生产）
+        ├─ build         门禁 + H5 产物抽检 + 打 API / H5 / 可选 catalog 发布包
+        └─ api           SSH 上传 → 原子发布 → 版本断言 + 线上健康校验
                                     
-schedule（每日 02:20）
-   └─ ops-nightly.yml   健康巡检 + 远端数据库备份
+schedule（北京时间每日 02:20）
+   └─ ops-nightly.yml   线上健康巡检 + 远端数据库备份
+
+手动 dispatch（不再随 push 自动触发）
+   ├─ rollback.yml      一键回滚 + 回滚后线上断言
+   ├─ pages.yml         单文件 H5 发布 GitHub Pages（外部托管已暂停）
+   └─ image.yml         ghcr 镜像构建 + 容器冒烟（外部镜像仓库已暂停）
 ```
 
-本地等价入口只有一个：`pnpm verify`（lint → typecheck → test → build:api → build:h5）。
+共 7 个 GitHub Actions 工作流：`ci` / `deploy` / `android` / `ops-nightly` / `rollback` / `pages` / `image`。
+本地等价入口：`pnpm verify`（规则检查 → 类型检查 → 自动化测试 → API 构建 → H5 构建，见 `scripts/verify.mjs`）；`version:check` 与 `domains:check` 是 CI 前置步骤，未纳入 `verify`。
 
 ---
 
@@ -29,28 +34,37 @@ schedule（每日 02:20）
 ### `ci.yml`
 
 - 触发：push 到 `main` / `develop`、`v*` tag、向 `main` 的 PR。
-- 环境：`ubuntu-latest`、Node 22、pnpm 9.12.0（`--frozen-lockfile`）。
-- 步骤：`lint` → `typecheck` → `test` → `build:api` → `build:h5` → `build:mp-weixin` → 上传 `mixmapp-artifacts`（api dist、h5、mp-weixin）。
+- 环境：`ubuntu-latest`、Node 22、pnpm 9.12.0（`--frozen-lockfile`）、PostgreSQL 16 service（`REQUIRE_DATABASE_URL=1`、`RUN_MIGRATIONS=1`）。
+- 步骤：`version:check` → `domains:check` → `lint` → `typecheck` → `db:migrate` → `test` → 真实 PostgreSQL 集成测试 → `build:api` → `build:h5` → 启动 API 探 `readyz` / `healthz` / `meta` → `build:mp-weixin` → 上传 `mixmapp-artifacts`（api dist、h5、mp-weixin）。
 - 并发：同一 ref 只跑一次，新提交自动取消旧任务。
 
 ### `android.yml`
 
-- 触发：`apps/**` 或 `apps/mobile/**` 变更，或手动。
-- 步骤：`build:h5` → `cap sync android` → `gradlew assembleDebug`（无签名时）→ `assembleRelease`（签名 secrets 齐备时）→ 上传 APK/AAB。
-- Android SDK 用 runner 自带，JDK 固定 17（`actions/setup-java`）。
+- 触发：`apps/app/**`、`apps/mobile/**`、`packages/**`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`version.json`、工作流自身变更；PR 同口径；手动 dispatch 可勾选是否同时出 release AAB。
+- 步骤：读 `version.json` → `node scripts/build-h5.mjs`（注入壳内 API 源）→ `pnpm --filter @mixmapp/mobile sync:android`（sync + 注入）→ `android-inject-base.mjs --check` → `setup-java 21` → `testDebugUnitTest`（本地单测，失败阻断）→ `lint`（Android lint，失败阻断）→ `assembleDebug` →（签名 Secrets 齐备时）`bundleRelease` → `Verify APK badging & AAB signature`（`aapt2 dump badging` 核版本 + `jarsigner -verify` 核签名）→ 上传 APK/AAB；无签名 Secrets 时打 `::warning::`，不出 AAB。
+- 本地等价：`pnpm --filter @mixmapp/mobile build:bundle` 直接出已签 AAB（对齐 CI 的 `bundleRelease` 能力）。
+- Android SDK 用 runner 自带，**JDK 固定 21**（`actions/setup-java@v4`，temurin 21；Capacitor 7 按 Java 21 编译，JDK 17 会报「无效的源发行版: 21」）。
+- 壳内 API 源默认 `https://api.mixm.top/mixmapp/api/v1`，可用仓库变量 `vars.MIXMAPP_API_BASE` 覆盖。
 
 ### `deploy.yml`
 
 | Job | 内容 | 失败影响 |
 |---|---|---|
-| `build` | 完整门禁 + 打包 `api-<sha>.tar.gz`（含 `dist`、`node_modules`、`infra/sql`、`scripts`）与 `h5-<sha>.tar.gz` | 阻断发布 |
-| `static` | 解包 H5 → `node scripts/deploy-static.mjs` 发 Cloudflare Pages | 只影响静态端 |
-| `api` | scp 发布包与 `deploy/` 脚本 → 远端 `atomic-release.sh` → `healthcheck.mjs` | 自动回滚 |
+| `build` | lint/typecheck/test/build:api → H5 绝对基址构建 + `deploy/check-h5-artifacts.mjs` 抽检 → `pnpm deploy --prod` 打 `api-<sha>.tar.gz`（含 `dist`、`node_modules`、`infra/sql`、`scripts`、`version.json`）与 `h5-<sha>.tar.gz`；可选 `catalog-<sha>.tar.gz` | 阻断发布 |
+| `api` | scp 发布包与 `deploy/` 脚本 → 远端 `atomic-release.sh` → `deploy-engine.mjs --verify-only` 版本断言 → `healthcheck.mjs` | 自动回滚；无 SSH 凭据时全 SKIP |
+
+> 原 `static` job（Cloudflare Pages 自动发布）已移除：外部托管暂停，Pages 改由 `pages.yml` 手动 dispatch。tag 为不可变历史快照，不触发生产部署。
 
 ### `ops-nightly.yml`
 
-- 每天 02:20（北京时间）跑一次健康巡检与数据库备份。
-- 备份命令在服务器上执行：`pg_dump | gzip` → `backups/` → 保留 14 天。
+- cron `20 18 * * *`（UTC 18:20 = 北京时间 02:20），两个 job：`health`（有 `HEALTH_BASE_URL` 才跑，否则 SKIP）+ `backup`。
+- 备份经 SSH 在远端执行：`BACKUP_DIR=/var/lib/mixmapp/backups node scripts/backup.mjs`（`pg_dump | gzip`，保留 14 天）；私钥用 `DEPLOY_SSH_KEY_B64` 单行传输；无凭据时 SKIP。
+
+### `rollback.yml` / `pages.yml` / `image.yml`（均为手动 dispatch）
+
+- `rollback.yml`：输入回退步数 → 写私钥 → ssh 执行 `deploy/rollback.sh <steps>` → `deploy-engine.mjs --verify-only --expect-version=any` 断言「线上是正式号且健康」；与 `deploy.yml` 共用 `deploy-production` 并发锁与远端 flock。
+- `pages.yml`：单文件 H5（`MIXMAPP_H5_BASE=/MixmAPP/`）+ `index.html` / `404.html` / `.nojekyll` → `actions/deploy-pages@v4`；push 触发段已注释，仅手动。
+- `image.yml`：构建并推送 `ghcr.io/<owner>/mixmapp`（用内置 `GITHUB_TOKEN`）→ 真起容器跑迁移与 `readyz` / `meta` 冒烟；push 触发段已注释，仅手动。
 
 ### `.gitee/pipeline.yml`
 
@@ -63,18 +77,20 @@ schedule（每日 02:20）
 
 | 名称 | 类型 | 用途 | 缺失时 |
 |---|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | secret | Pages 发布 | 静态发布 SKIP |
-| `CLOUDFLARE_ACCOUNT_ID` | secret | Pages 发布 | 静态发布 SKIP |
-| `DEPLOY_SSH_KEY` | secret | API 服务器登录（无口令私钥） | API 发布 SKIP |
-| `DEPLOY_HOST` | secret | 目标主机 | API 发布 SKIP |
-| `DEPLOY_USER` | secret | 登录用户 | API 发布 SKIP |
+| `DEPLOY_SSH_KEY_B64` | secret | API 服务器登录（base64 单行私钥，避免换行破坏 OpenSSH 私钥） | API 发布 / 备份 / 回滚 SKIP |
+| `DEPLOY_HOST` | secret | 目标主机 | 同上 |
+| `DEPLOY_USER` | secret | 登录用户 | 同上 |
 | `ANDROID_KEYSTORE_BASE64` | secret | release 签名 | 只出 debug APK |
 | `ANDROID_KEYSTORE_PASSWORD` | secret | 签名库口令 | 同上 |
 | `ANDROID_KEY_ALIAS` | secret | 签名别名 | 同上 |
 | `ANDROID_KEY_PASSWORD` | secret | 签名口令 | 同上 |
-| `CF_PAGES_PROJECT` | var | Pages 项目名（默认 `mixmapp`） | 用默认 |
-| `HEALTH_BASE_URL` | var | 线上健康校验基址 | 跳过校验 |
-| `MIXMAPP_API_BASE` | var | 静态端使用的 API 绝对地址（目标值 `https://api.mixm.top/mixmapp/api/v1`；切换期可保持相对路径 `/mixmapp/api/v1` 由 www 反代） | 构建保持同源 `/api/v1`；静态平台会全量 404 |
+| `HEALTH_BASE_URL` | var | 线上健康校验基址（`ops-nightly` / `deploy`） | 跳过校验 |
+| `MIXMAPP_API_BASE` | var | H5 / 壳内 API 绝对地址（目标 `https://api.mixm.top/mixmapp/api/v1`） | 用工作流内默认值 |
+| `MIXMAPP_MEDIA_BASE` | var | 图片媒体基址（`https://img.mixm.top`） | 用默认值 |
+| `PAGES_API_BASE` | var | `pages.yml` 单文件 H5 的 API 基址 | 用默认值 |
+| `DEPLOY_CATALOG` | var | 置 `1` 才携带并校验商品数据包 | 不发布商品数据 |
+| `SITE_BASE_URL` | var | 验收站点根（默认 `https://www.mixm.top`） | 用默认值 |
+| `EXPECT_VERSION` | var | 可选，发布后版本精确期望值 | 仅要求非预览后缀 |
 
 > 静态托管平台只发前端文件，没有 `/api/v1` 路由。`MIXMAPP_API_BASE` 会在构建时写入
 > `window.__MIXMAPP_API_BASE__`，前端优先读取它；也可以部署后直接改 HTML 里的这一行，
@@ -142,9 +158,9 @@ sudo editor /etc/mixmapp/api.env    # 填 JWT_SECRET / DATABASE_URL / 各家凭�
 
 | 关卡 | 拦什么 | 成本 |
 |---|---|---|
-| `lint`（自写 5 条规则） | `console.log`、`.only`、硬编码密钥、TODO/FIXME、Vue 标签未闭合 | 0.5s，不引 ESLint 全家桶 |
+| `lint`（`scripts/repo-lint.mjs`） | `console.log`、`.only`、硬编码密钥、TODO/FIXME、Vue 标签未闭合，外加路由 / API / 文档编号唯一性 | 不引 ESLint 全家桶 |
 | `typecheck` | 跨包类型漂移（尤其 `contracts` 改动未同步端侧） | 5s |
 | `test` | 发号碰撞、鉴权流程、支付签名往返与篡改检测 | 7s |
 | `build:api` / `build:h5` | 构建期错误、依赖缺失 | 12s |
 
-全量 `pnpm verify` 在本机约 **25 秒**，因此可以放进 pre-push 或本地循环，而不是只在 CI 里跑。
+全量 `pnpm verify` 适合放进 pre-push 或本地循环（本次未实测耗时，旧文档的「约 25 秒」不再作为承诺）。

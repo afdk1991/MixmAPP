@@ -73,7 +73,7 @@ gunzip -c backups/mixmapp-20261112-0220.sql.gz | psql "$DATABASE_URL"
 | 端口被占用 | 旧进程未退 | `systemctl status mixmapp-api`；必要时 `systemctl restart` |
 | 发布后 502 | 服务未起来 / 端口不匹配 | 看 `journalctl -u mixmapp-api -n 100`；核对 `PORT` 与 Nginx upstream |
 | CI 安装依赖失败 | 锁文件与 `package.json` 不一致 | 本地 `pnpm install` 后提交 `pnpm-lock.yaml` |
-| Android release 包被 Play 拒 | 未签名或用 debug 签名 | 配 `ANDROID_KEYSTORE_*` secrets，确认 `hasReleaseSigning` 生效 |
+| Android release 包被 Play 拒 | 未签名 / debug 签名 / 版本或 targetSdk 不达标 | 确认 `hasReleaseSigning` 生效（本机已具备）；CI 配齐 `ANDROID_KEYSTORE_*` secrets；targetSdk 升级进度见 `docs/48-full-dev-delivery-2026-11-25.md` |
 
 ## 7. 扩容与多实例
 
@@ -88,10 +88,10 @@ gunzip -c backups/mixmapp-20261112-0220.sql.gz | psql "$DATABASE_URL"
 | 项 | 现状 | 要补齐的条件 |
 |---|---|---|
 | iOS 打包 | 未验证 | macOS + Xcode + 证书/描述文件；本地为 Windows，无法出包 |
-| Android release 签名 | 未验证 | keystore 及四个 secrets；当前只验证了 debug APK |
+| Android release 签名 | 已完成（2026-11-25 复核） | 本机 `.secrets/` 正式 keystore 出包，`jarsigner -verify` 已核验签名（CN=MixmAPP / SHA384withRSA 2048）；CI 仍需四个 `ANDROID_KEYSTORE_*` Secrets。真机 / 商店上传验证见 `docs/48-full-dev-delivery-2026-11-25.md` |
 | 鸿蒙上架包 | 未验证 | HBuilderX / DevEco Studio 账号与签名 |
 | 微信小程序发布 | 未验证 | 小程序 AppID、开发者工具上传、审核 |
-| 线上部署 | 未执行 | Cloudflare / SSH 凭据、服务器与域名 |
+| 线上部署 | 生产配置与历史取证存在；当前实时状态**需现场核验** | 以 `deploy/domains.json` 与 `deploy.yml` 为准，现场 `curl /api/v1/healthz`、`/meta` 复核；本轮文档工作未连生产机，不编造线上状态 |
 | 支付宝/微信真实收款 | 未验证 | 商户号、证书、回调域名备案 |
 | 高德/极光/FCM/OSS 真实调用 | 未验证 | 各家密钥与配额 |
 | 短信真实下发 | 未验证 | 阿里云短信签名与模板审核 |

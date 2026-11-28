@@ -145,6 +145,9 @@
   position: fixed;
   left: 0;
   right: 0;
+  /* 必须显式锚底：position:fixed 不写 bottom 时会停在文档流原位，
+   * 在桌面双栏页会飘到顶部、在长文档（隐私 gate）会被推到文末，都不再是「吸底」。 */
+  bottom: 0;
   z-index: 80;
   box-sizing: border-box;
   display: flex;

@@ -3,7 +3,7 @@
     <mx-bar title="关于 MixmAPP" />
 
     <view class="brand">
-      <mx-logo size="lg" tone="light" sub="MIXMAPP ACCOUNT" />
+      <text class="brand-word">MixmAPP</text>
       <view class="brand-meta">
         <text class="brand-ver mono" @tap="secretTap">V{{ APP_VERSION }}</text>
         <text class="brand-env mono">ENV · {{ envText }}</text>
@@ -86,7 +86,6 @@ import { session } from '../../stores/session';
 import { APP_VERSION } from '../../version';
 import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
-import MxLogo from '../../components/mx-logo/mx-logo.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 
 type MetaInfo = {
@@ -228,6 +227,16 @@ async function reloadMeta(): Promise<void> {
     radial-gradient(120% 90% at 88% -14%, $brand-wash-strong, rgba(15, 157, 143, 0) 58%),
     linear-gradient(158deg, $deep 0%, $deep-2 62%, $deep-3 120%);
   border-radius: $r-shell;
+}
+
+/* 纯文字字标：深场面板内不再放第二枚 logo 胶囊 */
+.brand-word {
+  display: block;
+  font-family: $font-display;
+  font-size: $fs-h2;
+  font-weight: 800;
+  letter-spacing: $ls-tight;
+  color: $on-deep;
 }
 
 .brand-meta {

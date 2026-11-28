@@ -174,6 +174,37 @@ export type PushTokenRecord = {
   createdAt: Date;
 };
 
+/**
+ * 商品详情富化结果（0024）。与 `@mixmapp/contracts` 的 `ProductEnrichment` 同构；
+ * store 层保持零依赖，这里镜像一份，字段增删需与 contracts 同步对齐。
+ * 全部由本地模板按自有 specs 派生，可空，旧商品为 null。
+ */
+export type ProductEnrichment = {
+  /** 模板版本，模板升级后据此判断是否需要重跑 */
+  templateVersion: string;
+  /** 概述段：基于品名/规格/命中属性拼成的中性介绍；不含模板补造的参数 */
+  overview: string;
+  /** 类目常见用途（中性标准常识）；无把握时为空串 */
+  useCase: string;
+  /** 标准/等级/牙别/表面处理等命中字段的含义说明；未命中的字段不出行 */
+  standardNote: string;
+  /** 包装与计价口径说明 */
+  packagingNote: string;
+  /** 溯源快照 */
+  provenance: {
+    /** 来源站点主机，如 eg.egluosi.com */
+    site: string;
+    /** 来源详情页完整 URL */
+    sourceUrl: string;
+    /** 价格/数据抓取时刻 ISO；缺失为 null */
+    capturedAt: string | null;
+    /** 底稿声明，恒定文案 */
+    disclaimer: string;
+  };
+  /** 本次富化时刻 ISO */
+  enrichedAt: string;
+};
+
 export type ProductRecord = {
   id: string;
   title: string;
@@ -242,6 +273,8 @@ export type ProductRecord = {
   sourceOnSale?: boolean | null;
   /** 源站库存状态原文（invStatusDesc）。有值时优先于假设库存决定能否下单。 */
   sourceInvStatus?: string | null;
+  /** 详情富化结果（0024）；旧商品 / 未富化商品为 null，导入链路不写该列。 */
+  enrichment?: ProductEnrichment | null;
 };
 
 export type CartItemRecord = {
@@ -320,6 +353,22 @@ export type FavoriteItemRecord = {
   folderId: string;
   userId: string;
   productId: string;
+  createdAt: Date;
+};
+
+/**
+ * 商品评论（0025）：纯文本入库，服务端存储前已剥离 HTML 标签。
+ * MVP 写入即 approved；pending 状态保留给后续后台审核链路。
+ */
+export type CommentRecord = {
+  id: string;
+  targetType: 'product';
+  targetId: string;
+  /** 发表人；账号注销后置空，留行展示昵称快照 */
+  authorId: string | null;
+  nickname: string;
+  body: string;
+  status: 'pending' | 'approved';
   createdAt: Date;
 };
 
@@ -725,6 +774,19 @@ export type Store = {
       countAllByUser(userId: string): Promise<number>;
       /** 注销级联：物理删除该用户全部收藏夹与条目，返回条目删除条数。 */
       deleteByUser(userId: string): Promise<number>;
+    };
+    /** 商品评论（0025）：公开读只取 approved，按 created_at desc 分页 */
+    comments: {
+      /** approved 评论分页列表，按创建时间倒序 */
+      listApproved(opts: {
+        targetType: string;
+        targetId: string;
+        limit: number;
+        offset: number;
+      }): Promise<CommentRecord[]>;
+      /** 与 listApproved 同口径的 approved 命中总数，用于列表摘要 total */
+      countApproved(targetType: string, targetId: string): Promise<number>;
+      insert(comment: CommentRecord): Promise<CommentRecord>;
     };
   };
   /** 账号合并审计与快照；同一 mergeKey 只允许一条记录 */

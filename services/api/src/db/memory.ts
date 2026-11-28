@@ -12,6 +12,7 @@ import type {
   AdminUserSummary,
   BindingRecord,
   CartItemRecord,
+  CommentRecord,
   DeletionChallengeRecord,
   DeletionCascadeCounts,
   FavoriteFolderRecord,
@@ -65,6 +66,8 @@ export class MemoryStore implements Store {
   /** 收藏夹与条目（0019） */
   private favoriteFolderList: FavoriteFolderRecord[] = [];
   private favoriteItemList: FavoriteItemRecord[] = [];
+  /** 商品评论（0025） */
+  private commentList: CommentRecord[] = [];
   private mergeList: AccountMergeRecord[] = [];
   /** 后台写操作审计（0020）：内存模式下只存在于进程生命周期内 */
   private auditList: AdminAuditRecord[] = [];
@@ -98,6 +101,7 @@ export class MemoryStore implements Store {
     this.orderRequestMap.clear();
     this.favoriteFolderList = [];
     this.favoriteItemList = [];
+    this.commentList = [];
     this.mergeList = [];
     this.auditList = [];
     this.deviceList = [];
@@ -986,6 +990,30 @@ export class MemoryStore implements Store {
         const itemsRemoved = before - this.favoriteItemList.length;
         this.favoriteFolderList = this.favoriteFolderList.filter((f) => f.userId !== userId);
         return itemsRemoved;
+      },
+    },
+    comments: {
+      listApproved: async ({
+        targetType,
+        targetId,
+        limit,
+        offset,
+      }: { targetType: string; targetId: string; limit: number; offset: number }) =>
+        this.commentList
+          .filter(
+            (c) =>
+              c.status === 'approved' && c.targetType === targetType && c.targetId === targetId,
+          )
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .slice(offset, offset + limit)
+          .map(clone),
+      countApproved: async (targetType: string, targetId: string) =>
+        this.commentList.filter(
+          (c) => c.status === 'approved' && c.targetType === targetType && c.targetId === targetId,
+        ).length,
+      insert: async (comment: CommentRecord): Promise<CommentRecord> => {
+        this.commentList.push(clone(comment));
+        return clone(comment);
       },
     },
   };

@@ -19,6 +19,7 @@ import type {
   BindingRecord,
   CartItemRecord,
   CatalogSyncRunRecord,
+  CommentRecord,
   AddressRecord,
   DeletionChallengeRecord,
   DeletionCascadeCounts,
@@ -1022,12 +1023,33 @@ export class PgStore implements Store {
         }));
       },
       listChildCategories: async (parentId: string | null, opts?: { includeEmpty?: boolean }) => {
+        // product_count 是导入时缓存值；下架商品不会自动回写缓存。首页/商城分类计数必须与
+        // 商品列表同一口径（listed is not false），因此这里按子孙三级分类和一级归属实时聚合计数。
         const res = await this.pool.query(
-          `select id, code, name, level, product_count
-             from catalog_categories
-            where source in ('egluosi', 'hznzcn') and is_active
+          `with category_tree as (
+             select c.id, c.code, c.name, c.level, c.parent_id, c.sort_no,
+                    (select count(*) from products p
+                      where p.listed is not false
+                        and (
+                          p.c1_id = c.id
+                          or p.c3_id in (
+                            select d.id from catalog_categories d
+                             where d.id = c.id
+                                or d.parent_id = c.id
+                                or d.parent_id in (
+                                  select g.id from catalog_categories g
+                                   where g.parent_id = c.id
+                                )
+                          )
+                        )
+                    )::int as product_count
+               from catalog_categories c
+              where c.source in ('egluosi', 'hznzcn') and c.is_active
+           )
+           select id, code, name, level, product_count
+             from category_tree
+            where ${parentId ? 'parent_id = $1' : 'level = 1'}
               ${opts?.includeEmpty ? '' : 'and product_count > 0'}
-              and ${parentId ? 'parent_id = $1' : 'level = 1'}
             order by sort_no asc, code asc`,
           parentId ? [parentId] : [],
         );
@@ -1832,6 +1854,52 @@ export class PgStore implements Store {
         return items.rowCount ?? 0;
       },
     },
+    comments: {
+      listApproved: async ({
+        targetType,
+        targetId,
+        limit,
+        offset,
+      }: { targetType: string; targetId: string; limit: number; offset: number }) => {
+        const res = await this.pool.query(
+          `select * from product_comments
+            where target_type = $1 and target_id = $2 and status = 'approved'
+            order by created_at desc
+            limit $3 offset $4`,
+          [targetType, targetId, limit, offset],
+        );
+        return res.rows.map(mapComment);
+      },
+      countApproved: async (targetType: string, targetId: string) => {
+        const res = await this.pool.query(
+          `select count(*)::int as n from product_comments
+            where target_type = $1 and target_id = $2 and status = 'approved'`,
+          [targetType, targetId],
+        );
+        return Number(res.rows[0]?.['n'] ?? 0);
+      },
+      insert: async (comment: CommentRecord): Promise<CommentRecord> => {
+        const res = await this.pool.query(
+          `insert into product_comments
+             (id, target_type, target_id, author_id, nickname, body, status, created_at)
+           values ($1,$2,$3,$4,$5,$6,$7,$8)
+           returning *`,
+          [
+            comment.id,
+            comment.targetType,
+            comment.targetId,
+            comment.authorId,
+            comment.nickname,
+            comment.body,
+            comment.status,
+            comment.createdAt,
+          ],
+        );
+        const row = res.rows[0];
+        if (!row) throw new Error('评论写入失败');
+        return mapComment(row);
+      },
+    },
   };
 
   merges = {
@@ -2423,6 +2491,20 @@ function mapFavoriteItem(row: Row): FavoriteItemRecord {
     folderId: String(row['folder_id']),
     userId: String(row['user_id']),
     productId: String(row['product_id']),
+    createdAt: toDate(row['created_at']),
+  };
+}
+
+/** 评论映射（0025）：author_id 可空，账号注销后置 null。 */
+function mapComment(row: Row): CommentRecord {
+  return {
+    id: String(row['id']),
+    targetType: row['target_type'] as CommentRecord['targetType'],
+    targetId: String(row['target_id']),
+    authorId: (row['author_id'] as string | null) ?? null,
+    nickname: String(row['nickname'] ?? ''),
+    body: String(row['body']),
+    status: row['status'] as CommentRecord['status'],
     createdAt: toDate(row['created_at']),
   };
 }

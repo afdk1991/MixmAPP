@@ -55,12 +55,40 @@ export async function mediaRoutes(app: FastifyInstance): Promise<void> {
       });
     }
 
+    // WebP 协商：Accept 含 image/webp 时，优先回同目录同名 .webp 兄弟文件；
+    // 兄弟文件不存在则回落原图。Vary: Accept 必须下发，避免缓存层把 webp/原图串给不同客户端。
+    const accept = String(request.headers.accept ?? '');
+    const preferWebp = accept.includes('image/webp');
+
     for (const { root: candidateRoot, target } of candidates) {
       const base = resolve(candidateRoot);
       if (!target.startsWith(base + sep)) continue;
       if (!existsSync(target) || !statSync(target).isFile()) continue;
-      reply.type(MIME_BY_EXT[extname(target).toLowerCase()] ?? 'application/octet-stream');
-      return reply.send(createReadStream(target));
+
+      let serveTarget = target;
+      if (preferWebp) {
+        const sibling = resolve(
+          dirname(target),
+          `${basename(target, extname(target))}.webp`,
+        );
+        // 兄弟文件同样过目录穿越校验：解析后必须仍落在当前候选根内。
+        if (
+          sibling.startsWith(base + sep) &&
+          existsSync(sibling) &&
+          statSync(sibling).isFile()
+        ) {
+          serveTarget = sibling;
+        }
+      }
+
+      const mime = MIME_BY_EXT[extname(serveTarget).toLowerCase()] ?? 'application/octet-stream';
+      reply.type(mime);
+      reply.header('Vary', 'Accept');
+      // 内容寻址的本地静态图：长缓存 + immutable；非图片兜底类型不打 immutable。
+      if (mime.startsWith('image/')) {
+        reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+      return reply.send(createReadStream(serveTarget));
     }
     throw AppError.notFound('资源不存在');
   });

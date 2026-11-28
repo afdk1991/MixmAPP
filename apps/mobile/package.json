@@ -8,6 +8,7 @@
     "check:android-assets": "node ../../scripts/android-inject-base.mjs --check",
     "open:android": "cap open android",
     "build:debug": "node ../../scripts/android-build.mjs assembleDebug",
+    "build:bundle": "node ../../scripts/android-build.mjs bundleRelease",
     "build:release": "node ../../scripts/android-build.mjs assembleRelease"
   },
   "dependencies": {

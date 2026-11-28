@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { ID_STRATEGIES } from '@mixmapp/ids';
 import { capabilitySnapshot, dbHostOf } from '../config.js';
 import { checkProviders, summarizeReadiness } from '../lib/provider-check.js';
+import { safeEqual } from '../lib/crypto.js';
 
 export async function metaRoutes(app: FastifyInstance): Promise<void> {
   /**
@@ -11,7 +12,7 @@ export async function metaRoutes(app: FastifyInstance): Promise<void> {
   const isAdminCall = (request: FastifyRequest): boolean => {
     const token = app.cfg.adminToken;
     if (!token) return false;
-    return String(request.headers['x-admin-token'] ?? '') === token;
+    return safeEqual(String(request.headers['x-admin-token'] ?? ''), token);
   };
 
   app.get('/meta', async () => ({

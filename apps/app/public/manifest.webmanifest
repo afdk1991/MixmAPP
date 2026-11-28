@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "MixmAPP — 一个账号跑通所有端",
+  "short_name": "MixmAPP",
+  "description": "MixmAPP 商城、订单、通行证与助手的单码多端 Web 应用",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#0f9d8f",
+  "icons": [
+    { "src": "static/favicon.png", "sizes": "48x48", "type": "image/png" },
+    { "src": "static/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

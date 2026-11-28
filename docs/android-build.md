@@ -1,7 +1,7 @@
 # Android 构建手册（Capacitor 壳）
 
 > 适用范围：`apps/mobile`（Capacitor 7.6.10 壳）+ `apps/app`（uni-app H5 产物）
-> 本机验证时间：2026-11-14（UTC+8），debug APK 产出并通过模拟器冒烟
+> 本机验证时间：2026-11-14（UTC+8）debug APK 产出并通过模拟器冒烟；2026-11-25 复核 release AAB 已用正式 keystore 签名并经 `jarsigner -verify` 核验（见 `docs/48-full-dev-delivery-2026-11-25.md`）
 
 ---
 
@@ -13,8 +13,8 @@
 | pnpm | 9.12.0 | `packageManager` 字段 |
 | JDK | **21**（Capacitor 7 的 `sourceCompatibility = VERSION_21`） | `android/gradle.properties` → `org.gradle.java.home` |
 | Gradle | 8.14.3 | `android/gradle/wrapper/gradle-wrapper.properties` |
-| AGP | 8.7.2 | `android/build.gradle` |
-| compileSdk / targetSdk | 35 | `android/variables.gradle` |
+| AGP | 8.13.0（满足 API 36 所需 ≥8.9.1，本机已缓存） | `android/build.gradle` |
+| compileSdk / targetSdk | compileSdk **36**；targetSdk **36**（2026-11-25 升级完成，对齐 Play 目标 API 要求；详见 `docs/48-full-dev-delivery-2026-11-25.md`） | `android/variables.gradle` |
 | minSdk | 23 | 同上 |
 | applicationId | `top.mixm.app` | `android/app/build.gradle` |
 
@@ -55,8 +55,8 @@ node scripts/android-build.mjs assembleDebug
 
 | 文件 | 体积 | 说明 |
 |---|---|---|
-| `app/build/outputs/apk/debug/app-debug.apk` | 4.13 MB | 含 24 个 `assets/public/*` H5 资源，可直接安装 |
-| `app/build/outputs/bundle/release/app-release.aab` | 3.03 MB | 签名随构建环境而定：本机有 `.secrets` 凭证时自动签（见第 3 节）；CI 需配置签名 Secrets，否则为未签名包、不可上架 |
+| `app/build/outputs/apk/debug/app-debug.apk` | 实测 4,736,066 B（≈4.5 MB） | 含 `assets/public/*` H5 资源，可直接安装 |
+| `app/build/outputs/bundle/release/app-release.aab` | 实测 3,147,003 B（≈3.0 MB） | 本机已用 `.secrets/release.keystore` 签名；2026-11-25 `jarsigner -verify` 核验通过（CN=MixmAPP、SHA384withRSA 2048）。CI 需配置签名 Secrets，否则不出 AAB |
 
 ---
 
@@ -71,7 +71,7 @@ node scripts/android-build.mjs assembleDebug
 | `ANDROID_KEY_ALIAS` | 别名 |
 | `ANDROID_KEY_PASSWORD` | 别名口令 |
 
-四项齐全 → `signingConfigs.release` 生效，`bundleRelease` 产出已签名 AAB；缺任意一项 → 不配置签名，产物为未签名包，CI 会打 `::warning::` 并明确「不得视为可发布产物」。
+四项齐全 → `signingConfigs.release` 生效，`bundleRelease` 产出已签名 AAB（本机已执行并核验，见第 2 节产物表）；缺任意一项 → 不配置签名，CI 跳过 `bundleRelease` 并打 `::warning::`「不得视为可发布产物」。
 
 CI Secrets 名称（`.github/workflows/android.yml`）：
 
@@ -123,10 +123,10 @@ CI 里的 API 源：默认 `https://cloud.mixm.top/mixmapp/api/v1`，可用仓�
 | `versionCode` | `1 + major*10000 + minor*100 + patch`（由 `version.json.version` 推导，单调递增，Play 要求只增不减） |
 | `versionName` | `release` 取 `version.json.version`（三段裸号）；`preview` / `dev` 追加 `-<channel>`，计数 > 0 时再加 `.N`（如 `0.0.0-preview.1`） |
 
-**重置态口径（2026-11-14）**：`version.json` 为
-`{version:"0.0.0", channel:"release", released:[], counters:{preview:0,dev:0}}`，`node scripts/version.mjs show`
-的 display 是 `V0.0.0`。此时 APK 的 `versionName` 必须是 **`0.0.0`**、`versionCode=1`，
-与展示层、README、manifest、7 个包（含 CloudBase 云函数）对齐到同一个号。
+**当前口径（2026-11-25 复核）**：`version.json` 为
+`{version:"0.0.2", channel:"release", released:["0.0.1","0.0.2"], counters:{preview:0,test:0,gray:0}}`，`node scripts/version.mjs check` 通过，display 是 `V0.0.2`。
+此时 APK 的 `versionName` 必须是 **`0.0.2`**、`versionCode = 1 + 0*10000 + 0*100 + 2 = 3`，
+与展示层、README、`apps/app/src/manifest.json`（`versionName 0.0.2` / `versionCode 3`）对齐到同一个号。
 
 三段号与整数的映射：`versionCode = 1 + major*10000 + minor*100 + patch`
 （`0.0.0 → 1`、`0.0.1 → 2`、`0.1.0 → 101`、`1.0.0 → 10001`）；每次出包必须用 APK/AAB badging 复核。
@@ -175,7 +175,7 @@ python apps/mobile/branding/generate-icons.py
 3. 到根部 → 弹「再按一次退出」，2 秒内再按才 `finish()`。
 4. 首启隐私同意页（`/pages/legal/privacy?mode=gate`）上按返回键只提示「请先阅读并同意隐私政策」，不能用返回绕过门禁。
 
-实测：`我的`/`商城` → 返回落到首页；首页按一次不退出、连按两次回到桌面；首启同意页返回不跳首页。
+实测：`我的`/`商城` → 返回落到首页；首页按一次不退出、连按两次回到桌面；首启同意页返回不跳首页。targetSdk 升级到 36 后需回归此路径（见 `docs/48-full-dev-delivery-2026-11-25.md`）。
 
 **外链**：壳的 WebView 只服务本地 H5（`https://localhost` / `127.0.0.1` / `file:` / `about:` / `capacitor:`），命中站外地址时用 `ACTION_VIEW` 交系统浏览器，壳本身不被导航走。实测 `https://example.com/x?from=mixmapp` 跳进 vivo 浏览器，回到 App 仍在原页。
 
@@ -213,7 +213,7 @@ node scripts/android-smoke.mjs --require-api         # API 不可达也判失败
 
 ## 10. 尚未做的部分
 
-- **release 签名核验尚未做**：本机 keystore 已就位（`.secrets/keystore.properties` + `.secrets/release.keystore`，目录已 gitignore、不入库），`bundleRelease` 会自动使用它；但「用正式 keystore 出包并核验签名/指纹」这一步还没执行，需等确认后再做。CI 侧仍依赖签名 Secrets。
+- **release 签名已核验；真机 / 上架验证未做**（2026-11-25）：本机 `.secrets/keystore.properties` + `.secrets/release.keystore` 已就位（gitignore、不入库），`bundleRelease` 已产出 AAB，`jarsigner -verify` 核验签名有效（CN=MixmAPP、SHA384withRSA 2048）；尚未在商店上传 / 真机安装场景验证。CI 侧仍依赖签名 Secrets。
 - **OAuth 回跳还没有深链**：站外链接现在交给浏览器，但授权完成后不会自动回到 App（需要 `intent-filter` + `appUrlOpen` 处理，且要和服务端 redirect_uri 对齐）。
 - **两套打包路径并存**：`apps/app` 的 uni-app 自带 `build:app` 与本手册的 Capacitor 路径，不要同时用来出 Android 包，否则会出现两套签名与两套产物口径。
 - `allowBackup` 已从 `true` 改为 `false`（本地存着令牌，不该被云备份带走到另一台设备上）。

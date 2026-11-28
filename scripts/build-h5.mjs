@@ -52,6 +52,17 @@ function resolveApiBase() {
   return { base: '', from: '(未配置)' };
 }
 
+function resolveMediaBase() {
+  const fromEnv = (process.env.MIXMAPP_MEDIA_BASE ?? '').trim();
+  if (fromEnv) return { base: fromEnv, from: 'MIXMAPP_MEDIA_BASE' };
+  if (existsSync(configPath)) {
+    const raw = JSON.parse(readFileSync(configPath, 'utf8'));
+    const base = String(raw.mediaBase ?? '').trim();
+    if (base) return { base, from: 'apps/mobile/api-base.json' };
+  }
+  return { base: 'https://img.mixm.top', from: '默认 img.mixm.top' };
+}
+
 function validateApiBase(base) {
   if (!base) return '未配置 API 源';
   const absolute = /^https?:\/\//.test(base);
@@ -65,6 +76,7 @@ function validateApiBase(base) {
 }
 
 const { base: apiBase, from: baseSource } = resolveApiBase();
+const { base: mediaBase } = resolveMediaBase();
 const invalid = validateApiBase(apiBase);
 if (invalid) {
   console.error(`✗ 构建中止：${invalid}`);
@@ -90,8 +102,21 @@ if (existsSync(publicDir)) {
   console.info(`[h5] 已复制公开静态页：${publicDir} → ${outDir}`);
 }
 
+// Service Worker 的缓存名随版本变化，发版后 activate 自动清掉旧缓存。
+// 占位符必须在构建期替换成 version.json 的真实版本，否则所有版本共用一个缓存名，
+// 用户会一直命中首次安装时的 app shell。
+const swPath = resolve(outDir, 'sw.js');
+if (existsSync(swPath)) {
+  const versionRaw = JSON.parse(readFileSync(resolve(root, 'version.json'), 'utf8'));
+  const version = String(versionRaw.version ?? '0').trim();
+  const swSource = readFileSync(swPath, 'utf8');
+  if (swSource.includes('__MIXMAPP_VERSION__')) {
+    writeFileSync(swPath, swSource.replace(/__MIXMAPP_VERSION__/g, version), 'utf8');
+    console.info(`[h5] 已注入 Service Worker 缓存版本：mixmapp-shell-${version}`);
+  }
+}
+
 const html = readFileSync(indexPath, 'utf8');
-const mediaBase = (process.env.MIXMAPP_MEDIA_BASE ?? '').trim();
 // 模板 index.html 自带一条默认 __MIXMAPP_API_BASE__ 脚本，不能再以「是否包含变量名」判断是否注入，
 // 否则每次构建都会沿用模板里的默认绝对地址（2026-11-24 本地预览请求打回线上域名的根因）。
 const stripped = html
@@ -108,4 +133,34 @@ console.info(`[h5] 已注入 API 源（${mode}，来源 ${baseSource}）：${api
 if (mediaBase) console.info(`[h5] 已注入媒体源：${mediaBase}`);
 if (/^https?:\/\//.test(apiBase)) {
   console.info('[h5] 提示：跨域端要求服务端 CORS 白名单包含当前页面 origin（壳 https://localhost、各托管域名等），否则浏览器层直接拒收。');
+}
+
+// 构建期 SEO 兜底：app 包内 scripts/build.mjs 已在 uni 构建后调用过一次 generate-seo；
+// 这里按首页 JSON-LD 标记做幂等检查——已注入则跳过，缺失（或上一轮 SEO 失败）才补跑。
+// 接口不可达时 generate-seo 自身降级为站点级 SEO + 静态路由 sitemap，不抛失败；
+// 子进程即使异常也只告警，SEO 是静态增强项，不阻断 H5 构建交付。
+// 参数口径：--dist 指向本次产物目录；站点 / API / 商品数 / sitemap 上限等其余选项
+// 全部沿用 generate-seo.mjs 既有 option 默认值与环境变量，不在此另造新口径。
+const seoScript = resolve(root, 'scripts', 'generate-seo.mjs');
+const seoMarker = 'mx-jsonld-static-org';
+if (existsSync(seoScript)) {
+  const alreadySeo = readFileSync(indexPath, 'utf8').includes(seoMarker);
+  if (alreadySeo) {
+    console.info('[h5] 检测到构建期 SEO 标记，跳过重复注入（generate-seo）。');
+  } else {
+    const seoEnv = { ...process.env, MIXMAPP_API_BASE: apiBase };
+    if (mediaBase) seoEnv.MIXMAPP_MEDIA_BASE = mediaBase;
+    try {
+      execSync(`node "${seoScript}" --dist "${outDir}"`, { cwd: root, stdio: 'inherit', env: seoEnv });
+      console.info('[h5] 已补跑构建期 SEO 注入（generate-seo）。');
+    } catch (error) {
+      console.warn(
+        `[h5] 提示：构建期 SEO 产出未完成（SPA 不受影响，可按站点级 SEO 降级）：${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+} else {
+  console.warn('[h5] 提示：未找到 scripts/generate-seo.mjs，跳过构建期 SEO 注入。');
 }

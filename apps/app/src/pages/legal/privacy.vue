@@ -1,10 +1,9 @@
 <template>
   <view class="page" :class="{ 'page--gate': gate }">
-    <mx-bar v-if="!gate" title="隐私政策" />
+    <mx-bar v-if="!gate" title="隐私政策与权限说明" />
 
     <view class="head">
       <text class="eyebrow">PRIVACY &amp; PERMISSIONS</text>
-      <text class="title">隐私政策与权限说明</text>
       <text class="sub mono">版本 {{ policyVersion }} · 更新于 2026-11-24 · 上一版 2026-11-15</text>
       <view class="rule" />
 
@@ -449,19 +448,9 @@ function goAccountDelete(): void {
   padding-bottom: calc(180rpx + var(--mx-safe-bottom));
 }
 
+/* 页眉：eyebrow + 版本 meta（页面名在 mx-bar，这里不重复）；gate 态无 bar 仍保留本块 */
 .head {
-  padding: $sp-5 0 $sp-3;
-}
-
-.title {
-  display: block;
-  margin-top: 16rpx;
-  font-family: $font-display;
-  font-size: $fs-h1;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  line-height: $lh-tight;
-  @include mx-gradient-text;
+  padding: $sp-4 0 $sp-3;
 }
 
 .sub {

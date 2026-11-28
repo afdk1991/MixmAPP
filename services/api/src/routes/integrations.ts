@@ -112,6 +112,8 @@ export async function integrationRoutes(app: FastifyInstance): Promise<void> {
           request.headers as Record<string, string | string[] | undefined>,
           String(request.body ?? ''),
         );
+        // 已确认收到统一回 SUCCESS：验签通过且状态写入成功即确认，微信才会停止重试；
+        // 解析/校验异常走 catch 返回 500，让微信按策略重试。
         return reply.code(200).send({ code: 'SUCCESS', message: '成功', ...result });
       } catch (error) {
         const message = error instanceof AppError ? error.message : '处理失败';

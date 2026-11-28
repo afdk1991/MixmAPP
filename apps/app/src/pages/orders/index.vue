@@ -3,7 +3,6 @@
     <mx-bar title="我的订单" />
     <view class="head">
       <text class="eyebrow">ORDERS</text>
-      <text class="title">通行证订单</text>
       <text class="sub mono">
         {{ total ?? orders.length }} RECORDS · 第 {{ page }}/{{ pageCount }} 页
       </text>
@@ -382,27 +381,17 @@ onLoad((options) => {
   padding: 0 $sp-3 calc($sp-8 + var(--mx-safe-bottom));
 }
 
+/* ---------- 页头：eyebrow + 等宽计数（页面名在 mx-bar，这里不重复） ---------- */
 .head {
-  padding: $sp-5 4rpx $sp-4;
-}
-
-.title {
-  display: block;
-  margin-top: 16rpx;
-  font-family: $font-display;
-  font-size: $fs-h1;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  line-height: $lh-tight;
-  color: $ink;
+  padding: $sp-4 4rpx $sp-4;
 }
 
 .sub {
   display: block;
-  margin-top: 10rpx;
+  margin-top: 8rpx;
   font-size: $fs-micro;
   letter-spacing: 2rpx;
-  color: $acc-6;
+  color: $ink-3;
 }
 
 /* ---------- 票据 ---------- */

@@ -7,6 +7,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { AppError } from '../lib/errors.js';
+import { clientIpOf } from '../lib/device-context.js';
 import {
   ADMIN_SESSION_COOKIE,
   type AdminRequestContext,
@@ -37,13 +38,10 @@ function isSecure(request: FastifyRequest): boolean {
   return request.protocol === 'https';
 }
 
-/** 审计上下文：来源 IP 优先取反代首段。 */
+/** 审计上下文：来源 IP 取 XFF 最后一跳（与设备快照同一口径），首段可被客户端伪造，不得作为封禁/审计依据。 */
 function contextOf(request: FastifyRequest): AdminRequestContext {
-  const forward = request.headers['x-forwarded-for'];
-  const raw = Array.isArray(forward) ? forward[0] : forward;
-  const ip = raw?.split(',')[0]?.trim() || request.ip;
   return {
-    ip,
+    ip: clientIpOf(request),
     userAgent: String(request.headers['user-agent'] ?? ''),
     requestId: request.id,
   };

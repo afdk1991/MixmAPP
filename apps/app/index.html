@@ -20,6 +20,30 @@
         } catch (e) {}
       })();
     </script>
+    <script>
+      /* PWA 接线：只在「生产 H5 产物 + 公开 HTTPS 站点」启用，避免误伤两类环境：
+       *  - 开发服务器（dev 的入口是 /src/main.ts，产物才是 /assets/index-*.js）；
+       *  - Capacitor 原生壳（window.Capacitor 存在，壳内静态资源由 cap sync 覆盖，
+       *    SW 缓存会导致壳升级后仍命中旧资源）；localhost / 127.0.0.1 同样跳过。
+       * manifest 与 SW 均用相对路径，兼容根路径与 /mixmapp/ 之类子路径部署。 */
+      (function () {
+        function enablePwa() {
+          try {
+            if (!('serviceWorker' in navigator) || window.Capacitor) return;
+            if (!document.querySelector('script[type="module"][src*="/assets/"]')) return;
+            var host = location.hostname;
+            if (location.protocol !== 'https:' || host === 'localhost' || host === '127.0.0.1') return;
+            var link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = 'manifest.webmanifest';
+            document.head.appendChild(link);
+            navigator.serviceWorker.register('sw.js').catch(function () {});
+          } catch (e) {}
+        }
+        if (document.readyState === 'complete') enablePwa();
+        else window.addEventListener('load', enablePwa);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"><!--app-html--></div>

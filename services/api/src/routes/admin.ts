@@ -5,6 +5,7 @@ import type { StoreSwitcher } from '../db/switchable.js';
 import { hostOf } from '../db/switchable.js';
 import { projectRoot } from '../config.js';
 import { AppError } from '../lib/errors.js';
+import { safeEqual } from '../lib/crypto.js';
 
 /**
  * 管理面：数据库落点查看与热切换。
@@ -18,7 +19,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     const token = app.cfg.adminToken;
     if (!token) throw AppError.notFound('未找到路由');
     const provided = String(request.headers['x-admin-token'] ?? '');
-    if (provided !== token) throw AppError.notFound('未找到路由');
+    if (!safeEqual(provided, token)) throw AppError.notFound('未找到路由');
   };
 
   const snapshot = () => ({

@@ -36,7 +36,7 @@
         <view class="rs-meta">
           <text class="micro">{{ relativeTime(task.createdAt) }}</text>
           <text class="rs-meta-sep">·</text>
-          <text class="micro">{{ task.status === 'done' ? `耗时 ${task.durationSec}s` : '多轮检索进行中' }}</text>
+          <text class="micro">{{ task.status === 'done' ? `耗时 ${task.durationSec}s` : '多轮搜索进行中' }}</text>
           <text class="rs-meta-sep">·</text>
           <text class="micro">{{ task.sourcesCount || visibleSources.length }} 个来源</text>
         </view>

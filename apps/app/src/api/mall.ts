@@ -1,4 +1,4 @@
-import type { ProductDto, ProductListSummaryDto } from '@mixmapp/contracts';
+import type { ProductDto, ProductEnrichment, ProductListSummaryDto } from '@mixmapp/contracts';
 import { apiRequest } from './client';
 
 /**
@@ -40,6 +40,8 @@ export type MallProductDto = ProductDto & {
   attributes?: Record<string, string>;
   /** 优惠活动文案与有效期 */
   promotions?: Array<{ text: string; kind?: string; validFrom?: string; validTo?: string }>;
+  /** 商品详情富化（0024）；类型来自 `@mixmapp/contracts`，旧商品 / 未富化为 undefined */
+  enrichment?: ProductEnrichment;
   /** 包装换算文案原文，如「1箱=16盒,1盒=2000支」 */
   packagingDesc?: string;
   /** 购买方式（箱/盒/袋…） */

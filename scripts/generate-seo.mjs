@@ -19,6 +19,11 @@
  *   node scripts/generate-seo.mjs --dist apps/app/dist/build/h5 --products 300 --sitemap-products 3000
  *   node scripts/generate-seo.mjs --offline           # 完全不联网，只做静态部分
  *
+ * 站点基址口径（与 scripts/build-ssg.mjs 统一）：
+ *   --site 参数 > 环境变量 MIXMAPP_SITE_BASE > 旧名 MIXMAPP_SITE_URL（兼容历史配置）> 占位默认值。
+ *   ⚠ 生产上线前必须在构建环境显式配置 MIXMAPP_SITE_BASE；脚本内默认值仅为未配置时的
+ *     本地 / 离线降级占位，正式域名不得写死进业务页面。
+ *
  * 安全约束：只发 GET；不写业务数据；不依赖第三方包（纯 Node 内置模块）。
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -39,7 +44,17 @@ function option(name, envKey, fallback) {
 
 const OFFLINE = argv.includes('--offline');
 const DIST = resolve(root, option('dist', 'MIXMAPP_H5_DIST', 'apps/app/dist/build/h5'));
-const SITE_BASE = option('site', 'MIXMAPP_SITE_URL', 'https://www.mixm.top').replace(/\/+$/, '');
+// 站点对外基址：--site > MIXMAPP_SITE_BASE（与 SSG build-ssg.mjs 同一环境变量口径）
+// > 旧名 MIXMAPP_SITE_URL（兼容历史 CI / 本地配置）> 占位默认值。
+// 生产上线前必须显式配置 MIXMAPP_SITE_BASE；下方默认值仅为未配置时的本地 / 离线降级占位。
+function resolveSiteBase() {
+  const cliIndex = argv.indexOf('--site');
+  const cli =
+    cliIndex >= 0 && argv[cliIndex + 1] && !argv[cliIndex + 1].startsWith('--') ? argv[cliIndex + 1] : '';
+  const fromEnv = (process.env.MIXMAPP_SITE_BASE || process.env.MIXMAPP_SITE_URL || '').trim();
+  return (cli || fromEnv || 'https://www.mixm.top').replace(/\/+$/, '');
+}
+const SITE_BASE = resolveSiteBase();
 const API_BASE = option('api', 'MIXMAPP_SEO_API', 'https://api.mixm.top/mixmapp/api/v1').replace(/\/+$/, '');
 const MEDIA_BASE = (process.env.MIXMAPP_MEDIA_BASE ?? 'https://img.mixm.top').trim().replace(/\/+$/, '');
 const RUNTIME_API_BASE = (process.env.MIXMAPP_API_BASE ?? `${API_BASE}`).trim();
@@ -70,6 +85,23 @@ function esc(value) {
 /** JSON-LD 序列化：转义 `<` 防止提前闭合 script 标签。 */
 function jsonLd(data) {
   return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+/**
+ * BreadcrumbList 结构化数据：口径对齐 scripts/build-ssg.mjs 的 breadcrumbJsonLd。
+ * items：{ name, href? }；href 为站内路径，item 拼站点绝对地址；末级（当前页）不带 href。
+ */
+function breadcrumbJsonLd(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((it, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: it.name,
+      ...(it.href ? { item: `${SITE_BASE}${it.href.replace(/\.html$/, '')}` } : {}),
+    })),
+  };
 }
 
 /** 保证目录存在后写文件。 */
@@ -186,7 +218,11 @@ function injectHead(html, tags) {
     .replace(/<meta\s+name="description"[^>]*>\s*/gi, '')
     .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
     .replace(/<meta\s+property="og:[^"]*"[^>]*>\s*/gi, '')
-    .replace(/<meta\s+name="twitter:[^"]*"[^>]*>\s*/gi, '');
+    .replace(/<meta\s+name="twitter:[^"]*"[^>]*>\s*/gi, '')
+    // 运行期基址脚本：旧壳里可能已有一份（build-h5 注入或上一轮 SEO 写入），
+    // 先剥掉再由 headTags 按本次构建的基址重写，避免同页出现两份互相覆盖的赋值。
+    .replace(/<script>window\.__MIXMAPP_API_BASE__\s*=\s*"[^"]*";<\/script>\s*/gi, '')
+    .replace(/<script>window\.__MIXMAPP_MEDIA_BASE__\s*=\s*"[^"]*";<\/script>\s*/gi, '');
   return cleaned.replace('</head>', `    ${tags}\n  </head>`);
 }
 
@@ -409,6 +445,16 @@ for (const product of products.slice(0, SNAPSHOT_PRODUCTS)) {
   const description = clip(product.description || product.subtitle || `查看 ${title} 的规格与采购信息。`);
   const image = absoluteMedia(mediaPath(product), 960);
   const canonical = `${SITE_BASE}/mall/detail/${encodeURIComponent(id)}`;
+  // 面包屑：首页 > 一级分类（有类目码时挂分类链接）> 其余层级 > 当前商品；口径对齐 build-ssg.mjs。
+  const catPath = Array.isArray(product.categoryPath) ? product.categoryPath.filter(Boolean) : [];
+  const catCode = typeof product.categoryCode === 'string' && product.categoryCode ? product.categoryCode : '';
+  const catName = catPath[0] || product.categoryName || '商城';
+  const breadcrumbItems = [
+    { name: '首页', href: '/' },
+    { name: catName, ...(catCode ? { href: `/mall/category/${encodeURIComponent(catCode)}` } : {}) },
+    ...catPath.slice(1).map((name) => ({ name })),
+    { name: title },
+  ];
   const tags = headTags({
     title: `${title} · ${SITE_NAME}`,
     description,
@@ -433,6 +479,10 @@ for (const product of products.slice(0, SNAPSHOT_PRODUCTS)) {
             url: canonical,
           },
         },
+      },
+      {
+        id: 'mx-jsonld-static-breadcrumb',
+        data: breadcrumbJsonLd(breadcrumbItems),
       },
     ],
   });

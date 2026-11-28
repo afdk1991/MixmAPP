@@ -1,9 +1,18 @@
 <template>
-  <view class="mx-icon" :class="[`mx-icon--${name}`, `mx-icon--tone-${tone}`]" :style="rootStyle">
-    <view class="mx-icon__p mx-icon__p1" />
-    <view class="mx-icon__p mx-icon__p2" />
-    <view class="mx-icon__p mx-icon__p3" />
-    <view class="mx-icon__p mx-icon__p4" />
+  <!-- 图标是纯几何描边，默认对辅助技术隐藏，避免把无语义的 view 读成空节点；
+       需要独立表意时由调用方传 label，切换为 role=img + aria-label。 -->
+  <view
+    class="mx-icon"
+    :class="[`mx-icon--${name}`, `mx-icon--tone-${tone}`]"
+    :style="rootStyle"
+    :role="label ? 'img' : undefined"
+    :aria-label="label || undefined"
+    :aria-hidden="label ? undefined : 'true'"
+  >
+    <view class="mx-icon__p mx-icon__p1" aria-hidden="true" />
+    <view class="mx-icon__p mx-icon__p2" aria-hidden="true" />
+    <view class="mx-icon__p mx-icon__p3" aria-hidden="true" />
+    <view class="mx-icon__p mx-icon__p4" aria-hidden="true" />
   </view>
 </template>
 
@@ -23,6 +32,8 @@ const props = withDefaults(
     tone?: 'ink' | 'ink2' | 'brand' | 'on' | 'ondeep';
     /** 传入占位底色时按亮度自动取墨色或深场反白，避免浅底白图标 / 深底黑图标 */
     onTint?: string;
+    /** 独立表意标签：给定时作为 role=img 暴露，否则整枚图标 aria-hidden */
+    label?: string;
   }>(),
   {
     size: 40,

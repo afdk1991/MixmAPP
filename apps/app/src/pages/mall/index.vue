@@ -1,13 +1,12 @@
 <template>
   <view class="page page--wide mx-ime-pad">
-    <mx-bar />
+    <mx-bar title="商城" />
     <!-- 壳层下拉刷新：顶部下拉越过阈值松手后，复用下方同一套分类 + 首屏商品加载 -->
     <mx-pull-refresh :refreshing="shellRefreshing" :scroll-top="pageScrollTop" @refresh="onShellRefresh">
     <view class="head">
       <view class="head-top">
         <view class="head-title">
           <text class="eyebrow">MIXMAPP STORE</text>
-          <text class="title">商城</text>
           <text class="count mono">共 {{ totalCount ?? products.length }} 件 · 已加载 {{ products.length }} 件</text>
         </view>
         <view class="cart-btn" hover-class="is-press" @tap="goCart">
@@ -773,7 +772,7 @@ function refresh(): void {
   void fetchPage(true);
 }
 
-/** 输入即检索（350ms 防抖），键盘「搜索」/按钮立即检索并取消在途防抖。 */
+/** 输入即搜索（350ms 防抖），键盘「搜索」/按钮立即搜索并取消在途防抖。 */
 function inputValue(e: unknown): string {
   const event = e as { detail?: { value?: string }; target?: { value?: string } };
   return event?.detail?.value ?? event?.target?.value ?? '';
@@ -942,7 +941,7 @@ async function addToCart(product: MallProductDto): Promise<void> {
   }
 }
 
-// 深链进入时可通过 ?keyword=&category= 预填检索条件；onShow 随后按当前 ref 拉首屏。
+// 深链进入时可通过 ?keyword=&category= 预填搜索条件；onShow 随后按当前 ref 拉首屏。
 onLoad((options) => {
   const q = (options?.['keyword'] as string | undefined) ?? '';
   const c = (options?.['category'] as string | undefined) ?? '';
@@ -1001,9 +1000,9 @@ function onShellRefresh(): void {
   padding: 0 $sp-3 calc(140rpx + var(--mx-tabbar-h) + var(--mx-safe-bottom) + var(--mx-ime-bottom));
 }
 
-/* ---------- 页头：eyebrow + 大标 + 等宽计数 + 发丝线 ---------- */
+/* ---------- 页头：eyebrow + 等宽计数 + 发丝线（页面大标已上移到 mx-bar，这里不再重复） ---------- */
 .head {
-  padding: $sp-5 0 $sp-3;
+  padding: $sp-4 0 $sp-3;
 }
 
 .head-top {
@@ -1017,31 +1016,20 @@ function onShellRefresh(): void {
   min-width: 0;
 }
 
-.title {
-  display: block;
-  margin-top: 16rpx;
-  font-family: $font-display;
-  font-size: $fs-h1;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  line-height: $lh-tight;
-  @include mx-gradient-text;
-}
-
 .count {
   display: block;
-  margin-top: 10rpx;
+  margin-top: 8rpx;
   font-size: $fs-meta;
   letter-spacing: $ls-label;
-  color: $acc-2;
+  color: $ink-3;
 }
 
 .head-rule {
-  margin-top: $sp-3;
+  margin-top: $sp-2;
 }
 
 .cart-btn {
-  margin-top: 20rpx;
+  margin-top: 4rpx;
   display: flex;
   align-items: center;
   height: 88rpx;

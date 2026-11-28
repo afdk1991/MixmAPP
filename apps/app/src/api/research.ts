@@ -95,7 +95,7 @@ export function buildReport(query: string): {
       heading: '研究背景与问题界定',
       level: 2,
       paragraphs: [
-        `围绕「${q}」展开系统性梳理。该问题横跨产品选型、工艺与供应链多个层面，单篇资料难以覆盖全貌，因此采用多源检索 + 交叉验证的方式，优先采信行业规范、厂商技术文档与第三方评测。`,
+        `围绕「${q}」展开系统性梳理。该问题横跨产品选型、工艺与供应链多个层面，单篇资料难以覆盖全貌，因此采用多源搜索 + 交叉验证的方式，优先采信行业规范、厂商技术文档与第三方评测。`,
         '研究范围限定在近三年的公开可核验信息，剔除明显营销口径，保留可被二次查证的数据与结论。',
       ],
     },
@@ -180,8 +180,8 @@ export function buildReport(query: string): {
   ];
 
   const steps: ResearchStep[] = [
-    { id: 'p1', label: '解析研究问题', detail: '拆解子问题与检索维度', status: 'done' },
-    { id: 'p2', label: '多源检索', detail: '并行检索规范 / 厂商 / 评测 / 市场', status: 'done' },
+    { id: 'p1', label: '解析研究问题', detail: '拆解子问题与搜索维度', status: 'done' },
+    { id: 'p2', label: '多源搜索', detail: '并行搜索规范 / 厂商 / 评测 / 市场', status: 'done' },
     { id: 'p3', label: '阅读与筛选', detail: '去重、评分、保留高相关来源', status: 'done' },
     { id: 'p4', label: '交叉验证', detail: '比对口径冲突与数据出入', status: 'done' },
     { id: 'p5', label: '综合撰写', detail: '按结构化模板生成报告', status: 'done' },

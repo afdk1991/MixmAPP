@@ -35,7 +35,7 @@
 
 | 能力              | 落地方式                                                                                                                                    |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Web / H5 / PWA  | `uni build` → `apps/app/dist/build/h5`，可直接托管到 Cloudflare Pages / Nginx                                                                  |
+| Web / H5        | `uni build` → `apps/app/dist/build/h5`，可直接托管到 Nginx / 静态站；当前无 Web App Manifest、无 Service Worker，**不构成可安装 PWA**（`apps/app/src/manifest.json` 是 uni-app 的 App-Plus 配置，非 PWA manifest）                                                                  |
 | Android /iOS 原生 | `uni build -p app` 产出 App-Plus 资源，交由 HBuilderX 云打包或本地打包                                                                                 |
 | Android 本地出包    | `apps/mobile`（Capacitor 壳）装载同一份 H5 产物，`gradlew assembleDebug/Release` 直接出 APK/AAB                                                       |
 | 微信小程序           | `uni build -p mp-weixin` → `dist/build/mp-weixin`                                                                                       |
@@ -46,7 +46,7 @@
 | 支付              | 微信支付 APIv3（JSAPI 下单、回调验签、AES-256-GCM 解密）、支付宝 RSA2（下单、异步通知验签）                                                                            |
 | 定位导航            | 高德 Web 服务（逆地理、路径规划）；配置北斗坐标系入参即可直接复用                                                                                                     |
 | 存储 / 推送 / AI    | S3 兼容（AWS S3 / R2 / OSS）SigV4 预签名、极光 / FCM 推送、豆包 / OpenAI 兼容 Chat                                                                       |
-| 自动化             | 规则→类型→测试→构建门禁，CI 三端构建，Cloudflare Pages 静态发布，SSH 原子发布 + 自动回滚，每日巡检与备份                                                                     |
+| 自动化             | 规则→类型→测试→构建门禁，CI 三端构建，GitHub Pages 手动发布（Cloudflare Pages 自动发布已暂停），SSH 原子发布 + 自动回滚，每日巡检与备份                                                                     |
 
 
 
@@ -93,7 +93,7 @@ pnpm dev:h5
 | 展示字体 | 系统无衬线，800 字重 + 负字距            | 所有标题（弃用衬线）      |
 | 控件圆角 | `$r-control` 12rpx / 卡片 24rpx | 按钮、输入框、缩略图      |
 
-标志由 `apps/app/src/components/mx-logo/` 统一提供（白底胶囊内 “MixmAPP” 整词 + 品牌青底线，`sm/md/lg`、`ink/light` 两套色调），顶栏、首屏、关于页共用同一份实现；应用图标与 H5 图标由 `python apps/mobile/branding/generate-icons.py` 从矢量源 `apps/mobile/branding/mixm-logo.svg` 派生（Android mipmap、启动屏、`static/` 图标、上架 512）。
+标志由 `apps/app/src/components/mx-logo/` 统一提供（白底胶囊内 “MixmAPP” 整词 + 品牌青底线，`sm/md/lg`、`ink/light` 两套色调），顶栏、首屏、关于页共用同一份实现；应用图标与 H5 图标由 `python apps/mobile/branding/generate-icons.py` 从矢量源 `apps/mobile/branding/mixm-logo.svg` 派生（Android mipmap、启动屏、`static/` 图标、上架 512）。深色模式已落地：`uni.scss` 色板统一映射到 `styles/theme.scss` 的 `--mx-*` CSS 变量，`index.html` 首屏同步读取主题偏好，`prefers-color-scheme` 跟随系统；viewport 已去掉 `user-scalable=no`，部分交互已补 `aria-label`。
 
 ## 界面预览（本地 H5 实测截图，390 × 844）
 
@@ -118,7 +118,7 @@ pnpm dev:h5
 | `pnpm verify`                                                       | 一键门禁：规则检查 → 类型检查 → 全部测试 → API 构建 → H5 构建                                                           |
 | `pnpm lint`                                                         | 仓库规则（禁 `console.log`、禁 `.only`、禁硬编码密钥、禁 TODO/FIXME、Vue 单文件标签闭合）                                    |
 | `pnpm typecheck`                                                    | 全 workspace 类型检查（含 `vue-tsc`）                                                                      |
-| `pnpm test`                                                         | `packages/ids` 11 例 + `services/api` 22 例单元 + 4 例真实库集成（无 `DATABASE_URL` 时这 4 例跳过，CI 里强制跑）          |
+| `pnpm test`                                                         | 全 workspace 测试；2026-11-25 实测 21 个测试文件通过、196 例通过 / 9 跳过（含商品富化 `enrichment.test.ts` 3 例）；无 `DATABASE_URL` 时真实库集成用例跳过，CI 里强制跑          |
 | `pnpm build:api`                                                    | tsup 打包 API（含 `dist/db/migrate.js` 迁移入口）                                                           |
 | `pnpm build:h5` / `build:mp-weixin` / `build:app` / `build:harmony` | 分端构建                                                                                               |
 | `pnpm db:migrate`                                                   | 执行 `infra/sql/*.sql`（需 `DATABASE_URL`）                                                             |
@@ -138,7 +138,7 @@ pnpm dev:h5
 ```
 MixmAPP/
 ├─ apps/
-│  ├─ app/                 # @mixmapp/app：uni-app 单码多端（6 个页面）
+│  ├─ app/                 # @mixmapp/app：uni-app 单码多端（18 个页面，tabBar 4 项）
 │  └─ mobile/              # @mixmapp/mobile：Capacitor 安卓壳（装 H5 产物出 APK/AAB）
 ├─ services/api/           # @mixmapp/api：Fastify 5 + zod + jose + pg
 ├─ packages/
@@ -149,7 +149,7 @@ MixmAPP/
 ├─ deploy/                 # 原子发布、回滚脚本
 ├─ scripts/                # 门禁、健康检查、备份、静态发布、品牌素材、H5 预览、install.sh、打包安装器
 ├─ docs/                   # 架构、ID 与鉴权、第三方、CI/CD、运维手册、API 参考、免费平台取证
-├─ .github/workflows/      # ci.yml / deploy.yml / android.yml / ops-nightly.yml
+├─ .github/workflows/      # ci / deploy / android / ops-nightly / pages / image / rollback（共 7 个）
 └─ .gitee/pipeline.yml     # Gitee Go 流水线
 ```
 
@@ -184,13 +184,13 @@ bash scripts/install.sh mixmapp-install-<ver>.tar.gz   # 服务器上（root）
 
 | 目标            | 命令                                                                                                           | 产物                                          | 后续动作                                               |
 | ------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------- |
-| H5 / PWA      | `pnpm build:h5`                                                                                              | `apps/app/dist/build/h5`                    | `node scripts/deploy-static.mjs` 发 Pages；或交给 Nginx |
+| H5（Web 静态站） | `pnpm build:h5`                                                                                              | `apps/app/dist/build/h5`                    | `node scripts/deploy-static.mjs` 发 Pages（自动发布已暂停，需手动）；或交给 Nginx |
 | 微信小程序         | `pnpm build:mp-weixin`                                                                                       | `apps/app/dist/build/mp-weixin`             | 微信开发者工具导入                                          |
 | Android / iOS | `pnpm build:app`                                                                                             | `apps/app/dist/build/app`                   | HBuilderX 导入后云打包 / 本地打包                            |
 | HarmonyOS     | `pnpm build:harmony`                                                                                         | `apps/app/dist/build/app-harmony`           | HBuilderX / DevEco 导入                              |
 | 安卓 APK / AAB  | `pnpm build:h5` → `pnpm --filter @mixmapp/mobile sync:android` → `pnpm --filter @mixmapp/mobile build:debug` | `apps/mobile/android/app/build/outputs/...` | 签名后发布                                              |
 
-四个 uni-app 目标都已在本地编译通过；Android debug APK 已实际产出（约 4.1 MB）。
+四个 uni-app 目标都已在本地编译通过；Android debug APK 已实际产出（实测 4,736,066 B ≈ 4.5 MB），release AAB 已用正式 keystore 签名产出（实测 3,147,003 B ≈ 3.0 MB，`jarsigner -verify` 通过）。
 
 
 
@@ -221,7 +221,7 @@ SNOWFLAKE_WORKER_ID=1        # 0..1023，多实例必须互不相同
 
 **生产闭环已打通**（前端不是静态壳）：生产 API `https://cloud.mixm.top/mixmapp/api/v1` 的数据层走 CloudBase 云 PG（`public.mix_exec` SQL 桥），公网域名上已完成「用户名注册 → 加购 → 下单 → 同 Idempotency-Key 幂等复放 → 我的订单 → `/me`」API 级取证，以及 Pages 生产站浏览器点击级取证（订单 `MOMWDO6PT5181888`、库存 63→62 均可在云端库回查）。详见 [docs/11-delivery-report-2026-11-12-prod-closed-loop.md](docs/11-delivery-report-2026-11-12-prod-closed-loop.md)。
 
-**本地已验证**：`pnpm install` / `lint` / `typecheck` / **68 例通过（6 例需真库跳过）** / `build:api` / `build:h5` / `build:mp-weixin` / `build:app` / `build:harmony` / Android debug APK 构建 / 注册→分配 MixmAPP 号码→`/me`→三策略试算→刷新令牌 的端到端调用。
+**本地已验证**：`pnpm install` / `lint` / `typecheck` / `version:check` / **21 个测试文件通过、196 例通过 / 9 跳过**（2026-11-25 实测，含 `enrichment.test.ts`） / `build:api` / `build:h5` / `build:mp-weixin` / `build:app` / `build:harmony` / Android debug APK 构建 / 注册→分配 MixmAPP 号码→`/me`→三策略试算→刷新令牌 的端到端调用。
 
 **免费平台已验证**：
 
@@ -232,8 +232,8 @@ SNOWFLAKE_WORKER_ID=1        # 0..1023，多实例必须互不相同
 | 生产 API（云服务器 + CloudBase PG） | ✅ 线上可用  | `cloud.mixm.top` 上真实注册、加购、下单、幂等、订单查询、个人中心全通过；2026-11-13 国内家用网络严格校验 TLS 复核 `/meta` 200、`/healthz` db=ok                                                                                                                                           |
 | `ci`                        | ✅ 1m18s | 规则 / 类型 / 单元测试 /**真实 PostgreSQL 集成测试**/API 构建 / H5 构建 / 小程序构建 /`dist` 启动后 `readyz` 就绪                                                                                                                                                            |
 | `deploy`                    | ✅ 1m10s | 独立发布包（`pnpm deploy --prod`）+ H5 打包 + SSH 原子发布（`/opt/mixmapp/current`）                                                                                                                                                                            |
-| `Android`                   | ✅ 3m18s | H5 → `cap sync` → `assembleDebug`，产出 `mixmapp-debug-apk`（3.91 MB）                                                                                                                                                                                |
-| GitHub Pages                | ✅ 活的（2026-11-14 复核） | 地址 [https://afdk1991.github.io/MixmAPP/](https://afdk1991.github.io/MixmAPP/)（HTTP 200）；`pages.yml` 工作流 `state=active`，run `43581523947` success。**它是表外域名**（`afdk1991.github.io` 不在 DNSPod 导出表内），只作预览入口，不得进入生产配置或 CORS 白名单 |
+| `Android`                   | ✅ 3m18s | H5 → `cap sync` → `assembleDebug`（历史产出 `mixmapp-debug-apk` 3.91 MB；当前实测 debug APK ≈4.5 MB）；签名 Secrets 齐备时 `bundleRelease` 出已签名 AAB（当前实测 ≈3.0 MB）                                                                                                                                                                                |
+| GitHub Pages                | ✅ 活的（2026-11-14 复核） | 地址 [https://afdk1991.github.io/MixmAPP/](https://afdk1991.github.io/MixmAPP/)（HTTP 200）；`pages.yml` 工作流 `state=active`，run `43581523947` success（2026-11-14 历史记录；当前 `pages.yml` push 段已注释，仅手动 dispatch）。**它是表外域名**（`afdk1991.github.io` 不在 DNSPod 导出表内），只作预览入口，不得进入生产配置或 CORS 白名单 |
 | CloudBase 静态托管              | ⏸ 已暂停（2026-11-13） | 历史地址 [https://mixmapp-cs-1-d5g815slocb5a611a.webapps.tcloudbase.com/](https://mixmapp-cs-1-d5g815slocb5a611a.webapps.tcloudbase.com/)，当前版本 `mixmapp-007`（buildId `2612465058`）SUCCESS；该域名不在 DNSPod 导出表内，标记 **pending 待确认**，H5 改由云服务器 `cloud.mixm.top` 提供 |
 | 生产机自托管入口                    | ✅ 已上线   | [https://cloud.mixm.top/](https://cloud.mixm.top/)，nginx `location = /` 直接返回 `/var/www/mixmapp-site/index.html`（与 Pages / CloudBase 同一份单文件 H5，同源调用 `/mixmapp/api/v1`），根路径不再落回 Mim 的 8787 返回 404                                                  |
 
@@ -241,7 +241,7 @@ SNOWFLAKE_WORKER_ID=1        # 0..1023，多实例必须互不相同
 
 **基础设施缺陷（2026-11-13 已修，结论更正）**：此前记录为「`cloud.mix.top` 解析到 AWS Global Accelerator、国内 TLS alert 112」—— 该域名少写一个 m，`mix.top` 是另一个域名（停放服务，13.248.169.48 / 76.223.54.146），与本项目无关。真实主机名是 `cloud.mixm.top`，一直解析到源站 115.159.159.11。国内打不开的真实原因是生产机 nginx 的 vhost 把 `server_name` 写成了 `cloud.mix.top`（SNI 永不匹配，回落 Mim 默认站 → alert 112），且部分静态产物内嵌的 API 基址也写错。两处均已修正：nginx 改由 `/etc/nginx/conf.d/cloud-mixmapp.conf` 接管 443（`nginx -t` 通过），CloudBase 静态站重发 `mixmapp-005`。现网实测（宁波家用网络、不跳过证书校验）：`/meta` 200 JSON、`/healthz` db=ok、证书 CN/SAN = `cloud.mixm.top`、两个静态站首页状态 `ONLINE`。**2026-11-13 21:14 追加**：`https://cloud.mixm.top/` 根路径原先转发给 Mim 的 8787，访客拿到 404；现已改为 nginx `location = /` 直接返回自托管的单文件 H5（`/var/www/mixmapp-site/index.html`），域名根即项目入口首页。取证与整改全过程见 [docs/14-access-domains.md](docs/14-access-domains.md) 与 [docs/20-entry-hosting.md](docs/20-entry-hosting.md)。
 
-**未验证**（缺外部条件，不做假绿）：iOS 打包（需 macOS + 证书）、Android release 签名（需 keystore）、鸿蒙上架包（需 DevEco / HBuilderX）、Cloudflare Pages（需 API Token）、真实短信 / 支付 / 地图 / 推送 / AI（需商户号与密钥；生产手机验证码注册因无短信通道暂不可用，可用用户名密码注册）。
+**未验证**（缺外部条件，不做假绿）：iOS 打包（需 macOS + 证书）、Android release 包真机 / 商店上传验证（**本机签名已完成**：正式 keystore 出包并经 `jarsigner -verify` 核验，仍需上架侧验证）、鸿蒙上架包（需 DevEco / HBuilderX）、Cloudflare Pages 自动发布（已暂停，仅 GitHub Pages 手动 dispatch）、真实短信 / 支付 / 地图 / 推送 / AI（需商户号与密钥；生产手机验证码注册因无短信通道暂不可用，可用用户名密码注册）。
 
 取证细节与每条失败的真实原因见 [docs/07-free-platform-verification.md](docs/07-free-platform-verification.md)。
 

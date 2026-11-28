@@ -10,12 +10,20 @@
           v-if="!hideBack && !isTab"
           class="mx-app-head__back"
           hover-class="is-press"
+          role="button"
+          aria-label="返回上一页"
           @tap="goBack"
         >
-          <text class="mx-back-chev">‹</text>
+          <text class="mx-back-chev" aria-hidden="true">‹</text>
         </view>
 
-        <view class="mx-bar-brand" hover-class="is-press" @tap="goHome">
+        <view
+          class="mx-bar-brand"
+          hover-class="is-press"
+          role="link"
+          :aria-label="title ? `返回首页（${title}）` : '返回首页'"
+          @tap="goHome"
+        >
           <mx-logo size="sm" />
           <text v-if="title" class="mx-bar-title">{{ title }}</text>
         </view>
@@ -29,6 +37,8 @@
             class="mx-nav-item"
             :class="{ 'mx-nav-item--on': currentRoute === item.route }"
             hover-class="is-press"
+            role="link"
+            :aria-current="currentRoute === item.route ? 'page' : undefined"
             @tap="goTab(item.url)"
           >
             <text class="mx-nav-text">{{ item.label }}</text>

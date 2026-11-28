@@ -600,6 +600,33 @@ export type DeliveryMethodDto = {
   slots: Array<{ code: string; label: string }>;
 };
 
+/** 商品详情富化结果（0024）。全部由本地模板按自有 specs 派生，可空，旧商品为 null。 */
+export type ProductEnrichment = {
+  /** 模板版本，模板升级后据此判断是否需要重跑 */
+  templateVersion: string;
+  /** 概述段：基于品名/规格/命中属性拼成的中性介绍；不含模板补造的参数 */
+  overview: string;
+  /** 类目常见用途（中性标准常识）；无把握时为空串 */
+  useCase: string;
+  /** 标准/等级/牙别/表面处理等命中字段的含义说明；未命中的字段不出行 */
+  standardNote: string;
+  /** 包装与计价口径说明 */
+  packagingNote: string;
+  /** 溯源快照 */
+  provenance: {
+    /** 来源站点主机，如 eg.egluosi.com */
+    site: string;
+    /** 来源详情页完整 URL */
+    sourceUrl: string;
+    /** 价格/数据抓取时刻 ISO；缺失为 null */
+    capturedAt: string | null;
+    /** 底稿声明，恒定文案 */
+    disclaimer: string;
+  };
+  /** 本次富化时刻 ISO */
+  enrichedAt: string;
+};
+
 export type ProductDto = {
   id: string;
   title: string;
@@ -681,6 +708,8 @@ export type ProductDto = {
    * - 缺省：有真实库存信号（或已按总闸关闭拦截）。
    */
   stockConfidence?: 'confirmed' | 'inferred';
+  /** 详情富化结果（0024）；旧商品 / 未富化商品不下发该字段 */
+  enrichment?: ProductEnrichment;
 };
 
 /**
@@ -991,7 +1020,7 @@ export type HomeAdDto = {
   image: string;
   /** 点击去向的语义目标，由前端映射到 ROUTES；none 表示不可点击 */
   target: HomeAdTarget;
-  /** 角标文案，如「目录」「检索」 */
+  /** 角标文案，如「商品」「搜索」 */
   badge: string;
   /** 排序值，越小越靠前，由服务端排好序后下发 */
   sortNo: number;
@@ -1009,5 +1038,67 @@ export type HomeRecommendedCategoryDto = {
   count: number;
   /** 代表色（目录没有分类配图，前端据此渲染纯色封面，与商品卡 cover 同一约定） */
   cover: string;
+};
+
+// ===== 商品评论（0025） =====
+
+/** 评论挂载目标类型：MVP 只支持商品。 */
+export const COMMENT_TARGET_TYPES = ['product'] as const;
+export type CommentTargetType = (typeof COMMENT_TARGET_TYPES)[number];
+
+/** 评论审核状态：MVP 写入即 approved；pending 保留给后续后台审核链路。 */
+export const COMMENT_STATUSES = ['pending', 'approved'] as const;
+export type CommentStatus = (typeof COMMENT_STATUSES)[number];
+
+/** 评论列表每页条数白名单：10 / 20 / 50。 */
+export const COMMENT_PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+
+/**
+ * 评论公开读查询：`target` 与 `targetId` 定位被评论对象；
+ * 只返回 approved，按 created_at desc 分页。
+ */
+export const commentQuerySchema = z.object({
+  target: z.enum(COMMENT_TARGET_TYPES).default('product'),
+  targetId: z.string().trim().min(1, 'targetId 不能为空').max(64, 'targetId 过长'),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .refine((v) => COMMENT_PAGE_SIZE_OPTIONS.includes(v as (typeof COMMENT_PAGE_SIZE_OPTIONS)[number]), {
+      message: 'limit 只支持 10 / 20 / 50',
+    })
+    .default(10),
+});
+
+/** 发表评论入参：body 入库前由服务端剥离 HTML 标签，不保存标记。 */
+export const commentCreateSchema = z.object({
+  targetType: z.enum(COMMENT_TARGET_TYPES),
+  targetId: z.string().trim().min(1, 'targetId 不能为空').max(64, 'targetId 过长'),
+  body: z.string().trim().min(2, '评论至少 2 个字符').max(500, '评论最多 500 字符'),
+  nickname: z.string().trim().min(1).max(24).optional(),
+});
+
+export type CommentQueryInput = z.infer<typeof commentQuerySchema>;
+export type CommentCreateInput = z.infer<typeof commentCreateSchema>;
+
+/** 评论下发 DTO；`mine` 表示是否当前登录用户本人发表。 */
+export type CommentDto = {
+  id: string;
+  targetType: CommentTargetType;
+  targetId: string;
+  authorId: string | null;
+  nickname: string;
+  body: string;
+  status: CommentStatus;
+  createdAt: string;
+  mine: boolean;
+};
+
+/** 评论列表摘要：items 为当前页，total 为 approved 命中总数（与分页无关）。 */
+export type CommentListDto = {
+  items: CommentDto[];
+  total: number;
+  page: number;
+  limit: number;
 };
 

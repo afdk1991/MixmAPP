@@ -319,6 +319,10 @@ public class MainActivity extends BridgeActivity {
         ws.setTextZoom(Math.round(fontScale * 100f));
         // 与 capacitor.config.json 的 android.allowMixedContent:false 保持一致
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // WebView 安全收口：本地 H5 由 Capacitor 以 https://localhost 拦截 assets 提供，
+        // 不依赖 file:// 或 content://，关闭这两类访问可阻断本地文件读取面。
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
 
         // UA 后缀，便于服务端/网关识别原生端（版本号来自 version.json → BuildConfig）
         String suffix = "MixmAPP/Android-" + BuildConfig.VERSION_NAME;

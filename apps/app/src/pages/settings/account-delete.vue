@@ -4,7 +4,6 @@
 
     <view class="head">
       <text class="eyebrow">DELETE ACCOUNT</text>
-      <text class="title">永久注销账号</text>
       <text class="hint">注销操作不可恢复，请先仔细阅读以下后果与订单保留范围。</text>
     </view>
 
@@ -394,27 +393,16 @@ function mapError(e: unknown): string {
 .page {
   min-height: 100vh;
   background: $paper;
-  padding: $sp-5 $sp-4 calc($sp-8 + var(--mx-safe-bottom) + var(--mx-ime-bottom));
+  padding: $sp-4 $sp-4 calc($sp-8 + var(--mx-safe-bottom) + var(--mx-ime-bottom));
 }
 
-/* ---------- 页眉 ---------- */
+/* ---------- 页眉：eyebrow + 风险说明一行（页面名在 mx-bar，这里不重复） ---------- */
 .head {
   margin-bottom: $sp-4;
 }
 
-.title {
-  display: block;
-  margin-top: 18rpx;
-  font-family: $font-display;
-  font-size: $fs-h1;
-  font-weight: 800;
-  line-height: $lh-tight;
-  letter-spacing: $ls-tight;
-  @include mx-gradient-text;
-}
-
 .head .hint {
-  margin-top: 14rpx;
+  margin-top: 8rpx;
 }
 
 /* ---------- 内容块 ---------- */

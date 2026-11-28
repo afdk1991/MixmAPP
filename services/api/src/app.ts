@@ -9,6 +9,7 @@ import { RetentionService } from './modules/retention.js';
 import { DeviceContextService } from './modules/device.js';
 import { AddressService } from './modules/address.js';
 import { MallService } from './modules/mall.js';
+import { CommentsService } from './modules/comments.js';
 import { CatalogSource } from './modules/catalog-source.js';
 import { PayService } from './modules/pay.js';
 import { createSmsProvider, type SmsProvider } from './adapters/sms.js';
@@ -26,6 +27,7 @@ import { verifyAccessToken } from './lib/jwt.js';
 import { authRoutes } from './routes/auth.js';
 import { oauthRoutes } from './routes/oauth.js';
 import { mallRoutes } from './routes/mall.js';
+import { commentsRoutes } from './routes/comments.js';
 import { homeRoutes } from './routes/home.js';
 import { addressRoutes } from './routes/address.js';
 import { adminRoutes } from './routes/admin.js';
@@ -109,6 +111,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     maxAge: 86400,
   });
 
+  // 安全响应头：onSend 阶段统一注入，避免每个路由重复设置；与 nginx 形成双层
+  // 防御（反代时 nginx 再补 CSP / Permissions-Policy 等）。CSP 不在此加 —— API
+  // 只返回 JSON，CSP 由 api.mixm.top vhost 的 default-src 'none' 兜底。
+  // 注意：nginx 反代 location 未做 proxy_hide_header，上游与 nginx 会同时下发
+  // 这 4 个同名头，值一致浏览器取首条，行为正常（HSTS 取 max-age 最大亦无害）。
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    reply.removeHeader('X-Powered-By');
+  });
+
   app.decorate('cfg', deps.config);
   app.decorate('store', deps.store);
   // 内嵌只读商品目录源：随 API 分发的 catalog.json 快照，DB 无真实目录数据时接管商城公开读。
@@ -172,6 +187,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('pay', new PayService(deps.config, deps.store));
   app.decorate('address', new AddressService(deps.config, deps.store));
   app.decorate('mall', new MallService(deps.config, deps.store, catalog));
+  app.decorate('comments', new CommentsService(deps.config, deps.store));
   // 后台运营台：只读复用 mall 的运营位/推荐分类，其余全部走 Store.admin。
   app.decorate('adminConsole', new AdminConsoleService(deps.config, deps.store, app.mall));
 
@@ -282,6 +298,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       await accountDeletionRoutes(scope);
       await deviceRoutes(scope);
       await mallRoutes(scope);
+      await commentsRoutes(scope);
       await homeRoutes(scope);
       await addressRoutes(scope);
       await integrationRoutes(scope);

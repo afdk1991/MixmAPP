@@ -207,10 +207,142 @@
               <text class="promo-text">{{ promo.text }}</text>
               <text v-if="promo.validTo" class="promo-valid mono">有效期至 {{ promo.validTo }}</text>
             </view>
+
+            <!-- 富化内容（0024）：概述 → 结构化规格 → 标准/处理说明 → 包装计价口径 → 溯源 -->
+            <template v-if="enrichment">
+              <text v-if="enrichment.overview?.trim()" class="desc enrich-overview">
+                {{ enrichment.overview }}
+              </text>
+
+              <text v-if="enrichment.useCase?.trim()" class="desc enrich-usecase">
+                {{ enrichment.useCase }}
+              </text>
+
+              <view v-if="specRows.length" class="enrich-specs">
+                <view v-for="[key, value] in specRows" :key="key" class="enrich-spec-row">
+                  <text class="enrich-spec-key">{{ key }}</text>
+                  <text class="enrich-spec-value">{{ value }}</text>
+                </view>
+              </view>
+
+              <view v-if="enrichment.standardNote?.trim()" class="enrich-note">
+                <text class="enrich-note-title">标准与处理说明</text>
+                <text class="enrich-note-body">{{ enrichment.standardNote }}</text>
+              </view>
+
+              <view v-if="enrichment.packagingNote?.trim()" class="enrich-note">
+                <text class="enrich-note-title">包装与计价口径</text>
+                <text class="enrich-note-body">{{ enrichment.packagingNote }}</text>
+              </view>
+
+              <view v-if="hasProvenance" class="enrich-provenance">
+                <text class="enrich-provenance-title">来源溯源</text>
+                <view v-if="provenanceSite" class="enrich-prov-row">
+                  <text class="enrich-prov-key">来源站点</text>
+                  <text class="enrich-prov-value">{{ provenanceSite }}</text>
+                </view>
+                <view v-if="provenanceSourceUrl" class="enrich-prov-row">
+                  <text class="enrich-prov-key">来源链接</text>
+                  <text class="enrich-prov-value">{{ provenanceSourceUrl }}</text>
+                </view>
+                <view v-if="provenanceCapturedText" class="enrich-prov-row">
+                  <text class="enrich-prov-key">抓取日期</text>
+                  <text class="enrich-prov-value">{{ provenanceCapturedText }}</text>
+                </view>
+                <text v-if="provenanceDisclaimer" class="enrich-prov-disclaimer">
+                  {{ provenanceDisclaimer }}
+                </text>
+              </view>
+            </template>
           </view>
         </view>
 
         <view v-if="tabs.length" class="rule section-rule" />
+
+        <!-- 商品评论（规范 §3）：公开读、写需登录；正文按纯文本渲染，不解析 HTML -->
+        <view class="rule section-rule" />
+        <view class="section comments">
+          <view class="sec-head">
+            <text class="sec-label mono">REVIEWS</text>
+            <text class="section-title">商品评论</text>
+            <text class="comments-count mono">{{ commentsTotal }} 条</text>
+          </view>
+
+          <!-- 发表框：未登录点发布跳登录；已登录可输入并提交 -->
+          <view class="comment-composer">
+            <template v-if="signedIn">
+              <textarea
+                v-model="commentDraft"
+                class="field field--area comment-textarea"
+                maxlength="500"
+                placeholder="分享一下使用感受（2–500 字）"
+                placeholder-class="field-ph"
+              />
+              <view class="comment-actions">
+                <text class="comment-counter mono">{{ commentDraft.trim().length }}/500</text>
+                <view
+                  class="btn btn--primary btn--sm"
+                  :class="{ 'btn--disabled': commentBusy || !commentDraft.trim() }"
+                  hover-class="is-press"
+                  @tap="submitComment"
+                >
+                  <text>{{ commentBusy ? '发布中…' : '发布评论' }}</text>
+                </view>
+              </view>
+            </template>
+            <view v-else class="comment-login" hover-class="is-press" @tap="goLogin">
+              <text class="comment-login-text">登录后发表评论</text>
+              <text class="comment-login-arrow mono">→</text>
+            </view>
+          </view>
+
+          <!-- 首屏加载态：骨架占位 -->
+          <view v-if="commentsLoading" class="comment-list">
+            <view v-for="i in 3" :key="i" class="comment-skel">
+              <view class="mx-skeleton comment-sk-line" />
+              <view class="mx-skeleton comment-sk-line comment-sk-line--short" />
+            </view>
+          </view>
+
+          <!-- 错误态：接口失败走既有错误归一，提供重试；不塞 mock 评论 -->
+          <mx-state
+            v-else-if="commentsError"
+            variant="error"
+            title="评论没加载出来"
+            :text="commentsError"
+            action-text="重新加载"
+            @action="reloadComments"
+          />
+
+          <!-- 空态：还没有人评论 -->
+          <mx-state
+            v-else-if="comments.length === 0"
+            variant="empty"
+            title="还没有评论"
+            text="登录后可以留下第一条使用感受。"
+          />
+
+          <block v-else>
+            <view class="comment-list">
+              <view v-for="c in comments" :key="c.id" class="comment-item">
+                <view class="comment-head">
+                  <text class="comment-nick">{{ c.nickname || '匿名用户' }}</text>
+                  <text v-if="c.mine" class="comment-mine mono">我</text>
+                  <text class="comment-time mono">{{ commentRelativeTime(c.createdAt) }}</text>
+                </view>
+                <!-- 纯文本插值：服务端已剥离标签，前端不再做 HTML 解析 -->
+                <text class="comment-body">{{ c.body }}</text>
+                <text class="comment-abs mono">{{ formatCommentTime(c.createdAt) }}</text>
+              </view>
+            </view>
+            <view v-if="!commentsNoMore" class="comment-more">
+              <text v-if="commentLoadingMore" class="comment-more-text mono">加载中…</text>
+              <text v-else class="comment-more-link mono" hover-class="is-press" @tap="loadMoreComments">
+                加载更多评论
+              </text>
+            </view>
+          </block>
+        </view>
 
         <!-- 返回由 mx-bar 提供；分享为跨端复制兜底；收藏落默认收藏夹（0019） -->
         <view class="share-row">
@@ -279,6 +411,7 @@ import type { MallProductDto } from '../../api/mall';
 import {
   breadcrumbLabel,
   fetchMallProduct,
+  formatCapturedAt,
   INQUIRY_NOTICE,
   isBulkStock,
   isInquiryProduct,
@@ -298,6 +431,15 @@ import {
   yuanText,
 } from '../../api/mall';
 import { mallApi, mediaUrl, productCover, coverTint, placeholderArt, thumbUrl } from '../../api/client';
+import {
+  listComments,
+  postComment,
+  commentRelativeTime,
+  formatCommentTime,
+  COMMENT_DEFAULT_LIMIT,
+  type CommentDto,
+} from '../../api/comments';
+import { session, isLoggedIn } from '../../stores/session';
 import { setProductSeo } from '../../seo';
 import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
@@ -316,6 +458,20 @@ const selectedUnit = ref('');
 const activeTab = ref<'spec' | 'pic' | 'desc'>('spec');
 /** 图片 404 兜底：按原始 src 记录加载失败的地址，命中后回退占位。 */
 const brokenImages = reactive(new Set<string>());
+
+/* ---------- 商品评论（规范 §3） ---------- */
+const comments = ref<CommentDto[]>([]);
+const commentsLoading = ref(false);
+const commentsError = ref('');
+const commentsTotal = ref(0);
+const commentPage = ref(1);
+const commentsNoMore = ref(false);
+const commentLoadingMore = ref(false);
+const commentDraft = ref('');
+const commentBusy = ref(false);
+
+/** 登录态与收藏 / 加购同口径：未登录点发布跳登录页，返回后 onShow 不再强制重拉商品。 */
+const signedIn = computed(() => isLoggedIn() && Boolean(session.user));
 
 const inquiry = computed(() => (product.value ? isInquiryProduct(product.value) : false));
 const outOfStock = computed(() =>
@@ -432,6 +588,40 @@ const promotions = computed(() =>
   product.value && Array.isArray(product.value.promotions) ? product.value.promotions : [],
 );
 
+/** 商品详情富化内容（0024）；旧商品无该字段为 null */
+const enrichment = computed(() => product.value?.enrichment ?? null);
+
+/** 溯源快照字段逐条去空，模板按非空行渲染，避免出现空标签行 */
+const provenance = computed(() => enrichment.value?.provenance ?? null);
+const provenanceSite = computed(() => provenance.value?.site?.trim() ?? '');
+const provenanceSourceUrl = computed(() => provenance.value?.sourceUrl?.trim() ?? '');
+const provenanceCapturedText = computed(() =>
+  provenance.value?.capturedAt ? formatCapturedAt(provenance.value.capturedAt) : '',
+);
+const provenanceDisclaimer = computed(() => provenance.value?.disclaimer?.trim() ?? '');
+const hasProvenance = computed(
+  () =>
+    Boolean(
+      provenanceSite.value ||
+        provenanceSourceUrl.value ||
+        provenanceCapturedText.value ||
+        provenanceDisclaimer.value,
+    ),
+);
+
+/** 富化是否有任一可展示块：概述 / 用途 / 标准说明 / 包装口径 / 溯源 任一非空即算有内容 */
+const enrichmentHasContent = computed(() => {
+  const e = enrichment.value;
+  if (!e) return false;
+  return Boolean(
+    e.overview?.trim() ||
+      e.useCase?.trim() ||
+      e.standardNote?.trim() ||
+      e.packagingNote?.trim() ||
+      hasProvenance.value,
+  );
+});
+
 /** 规格 tab 内容：类目属性在前（品牌/等级/材质/标准/牙别/表面处理…），结构化规格在后，同名去重。 */
 const specRows = computed<Array<[string, string]>>(() => {
   const rows: Array<[string, string]> = [];
@@ -454,7 +644,11 @@ const tabs = computed<Array<{ key: 'spec' | 'pic' | 'desc'; label: string }>>(()
   const list: Array<{ key: 'spec' | 'pic' | 'desc'; label: string }> = [];
   if (specRows.value.length) list.push({ key: 'spec', label: '商品规格' });
   if (product.value?.specImage) list.push({ key: 'pic', label: '商品详图' });
-  if (product.value?.description?.trim() || promotions.value.length) {
+  if (
+    product.value?.description?.trim() ||
+    promotions.value.length ||
+    enrichmentHasContent.value
+  ) {
     list.push({ key: 'desc', label: '商品详情' });
   }
   return list;
@@ -535,12 +729,104 @@ async function load(): Promise<void> {
     } catch {
       favorited.value = false;
     }
+    // 评论区独立加载：失败只影响评论块，不阻断商品浏览。
+    void loadComments();
   } catch (e) {
     error.value = e instanceof Error ? e.message : '商品加载失败';
     // 加载失败时清掉上一件商品的 SEO，避免浏览器标题与结构化数据指向错误商品。
     setProductSeo(null);
   } finally {
     loading.value = false;
+  }
+}
+
+/**
+ * 评论列表：reset=true 拉首屏（第 1 页，limit 10），reset=false 触底追加下一页。
+ * 后端未就绪 / 接口失败走既有 ApiError 归一：首屏失败进错误态可重试，翻页失败 toast 提示，
+ * 不补 mock 评论。
+ */
+async function loadComments(reset = true): Promise<void> {
+  if (!productId.value) return;
+  if (!reset && (commentLoadingMore.value || commentsLoading.value || commentsNoMore.value)) return;
+  if (reset) {
+    commentLoadingMore.value = false;
+    commentPage.value = 1;
+    commentsNoMore.value = false;
+    commentsLoading.value = true;
+    commentsError.value = '';
+  } else {
+    commentLoadingMore.value = true;
+  }
+  try {
+    const result = await listComments(productId.value, commentPage.value, COMMENT_DEFAULT_LIMIT);
+    const rows = Array.isArray(result?.items) ? result.items : [];
+    comments.value = reset ? rows : [...comments.value, ...rows];
+    commentsTotal.value = typeof result?.total === 'number' ? result.total : rows.length;
+    // 到底判定：服务端总数优先；兜底按本页是否满页。
+    commentsNoMore.value =
+      typeof result?.total === 'number'
+        ? comments.value.length >= result.total
+        : rows.length < COMMENT_DEFAULT_LIMIT;
+    if (!commentsNoMore.value) commentPage.value += 1;
+  } catch (e) {
+    if (reset) {
+      commentsError.value = e instanceof Error ? e.message : '评论加载失败';
+      comments.value = [];
+      commentsTotal.value = 0;
+      commentsNoMore.value = false;
+    } else {
+      uni.showToast({ title: '下一页评论加载失败，请重试', icon: 'none' });
+    }
+  } finally {
+    commentsLoading.value = false;
+    commentLoadingMore.value = false;
+  }
+}
+
+/** 评论错误态重试：回到首屏重新拉取。 */
+function reloadComments(): void {
+  void loadComments(true);
+}
+
+/** 触底 / 点按「加载更多」：追加下一页评论。 */
+function loadMoreComments(): void {
+  void loadComments(false);
+}
+
+/** 发表评论：未登录跳登录；成功后新评论置顶并刷新计数。 */
+async function submitComment(): Promise<void> {
+  if (!productId.value || commentBusy.value) return;
+  if (!signedIn.value) {
+    goLogin();
+    return;
+  }
+  const body = commentDraft.value.trim();
+  if (body.length < 2) {
+    uni.showToast({ title: '评论至少 2 个字', icon: 'none' });
+    return;
+  }
+  if (body.length > 500) {
+    uni.showToast({ title: '评论不能超过 500 字', icon: 'none' });
+    return;
+  }
+  commentBusy.value = true;
+  try {
+    const created = await postComment(productId.value, { body });
+    // 服务端回传完整 DTO（mine=true）；置顶插入，计数 +1，清空输入。
+    comments.value = [created, ...comments.value];
+    commentsTotal.value += 1;
+    commentsNoMore.value = false;
+    commentDraft.value = '';
+    uni.showToast({ title: '评论已发布', icon: 'success' });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : '评论发布失败';
+    if (message.includes('登录') || message.includes('未授权')) {
+      goLogin();
+      return;
+    }
+    uni.showToast({ title: message, icon: 'none' });
+  } finally {
+    commentBusy.value = false;
   }
 }
 
@@ -991,6 +1277,147 @@ onLoad((options) => {
   margin-top: $sp-5;
 }
 
+/* ---------- 商品评论 ---------- */
+.comments .sec-head {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $sp-2;
+}
+
+.comments-count {
+  font-size: $fs-micro;
+  color: $ink-4;
+}
+
+.comment-composer {
+  margin-top: $sp-3;
+}
+
+.comment-textarea {
+  height: 160rpx;
+}
+
+.comment-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: $sp-2;
+}
+
+.comment-counter {
+  font-size: 22rpx;
+  color: $ink-4;
+}
+
+.comment-login {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 96rpx;
+  padding: 0 $sp-3;
+  border: 1rpx dashed $paper-3;
+  border-radius: $r-control;
+  background: $shell;
+}
+
+.comment-login-text {
+  font-size: $fs-meta;
+  color: $ink-3;
+}
+
+.comment-login-arrow {
+  font-size: $fs-body;
+  color: $brand-deep;
+}
+
+.comment-list {
+  margin-top: $sp-3;
+}
+
+.comment-skel {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid $paper-3;
+}
+
+.comment-sk-line {
+  height: 26rpx;
+  margin-bottom: 14rpx;
+  width: 60%;
+}
+
+.comment-sk-line--short {
+  width: 38%;
+}
+
+.comment-item {
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid $paper-3;
+}
+
+.comment-item:last-child {
+  border-bottom: none;
+}
+
+.comment-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.comment-nick {
+  font-size: $fs-meta;
+  font-weight: 700;
+  color: $ink;
+}
+
+.comment-mine {
+  padding: 2rpx 12rpx;
+  border-radius: $r-pill;
+  background: $brand-soft;
+  color: $brand-deep;
+  font-size: 20rpx;
+}
+
+.comment-time {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: $ink-4;
+}
+
+.comment-body {
+  display: block;
+  margin-top: 10rpx;
+  font-size: $fs-meta;
+  line-height: $lh-body;
+  white-space: pre-line;
+  word-break: break-all;
+  color: $ink-2;
+}
+
+.comment-abs {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  color: $ink-4;
+}
+
+.comment-more {
+  padding: $sp-3 0 0;
+  text-align: center;
+}
+
+.comment-more-text,
+.comment-more-link {
+  font-size: $fs-micro;
+  letter-spacing: $ls-label;
+  color: $ink-4;
+}
+
+.comment-more-link {
+  color: $brand-deep;
+}
+
 .specs {
   margin-top: 18rpx;
 }
@@ -1026,6 +1453,111 @@ onLoad((options) => {
   line-height: 1.8;
   white-space: pre-line;
   color: $ink-2;
+}
+
+/* ---------- 详情富化（0024） ---------- */
+.enrich-overview {
+  /* 段落排版沿用 .desc，这里只承接与上方原文 / 促销块的间距 */
+  margin-top: 18rpx;
+}
+
+.enrich-usecase {
+  /* 用途作为概述的第二段，段落样式与间距同概述段 */
+  margin-top: 12rpx;
+}
+
+.enrich-specs {
+  margin-top: 18rpx;
+}
+
+.enrich-spec-row {
+  display: flex;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid $paper-3;
+}
+
+.enrich-spec-row:last-child {
+  border-bottom: none;
+}
+
+.enrich-spec-key {
+  width: 200rpx;
+  flex-shrink: 0;
+  font-size: 26rpx;
+  color: $ink-3;
+}
+
+.enrich-spec-value {
+  flex: 1;
+  font-size: 26rpx;
+  color: $acc-2;
+  word-break: break-all;
+}
+
+.enrich-note {
+  margin-top: 18rpx;
+  padding: 16rpx;
+  background: $paper-2;
+  border-radius: $r-control;
+}
+
+.enrich-note-title {
+  display: block;
+  font-size: $fs-meta;
+  font-weight: 700;
+  color: $ink;
+}
+
+.enrich-note-body {
+  display: block;
+  margin-top: 8rpx;
+  font-size: $fs-micro;
+  line-height: 1.8;
+  white-space: pre-line;
+  word-break: break-all;
+  color: $ink-2;
+}
+
+.enrich-provenance {
+  margin-top: 18rpx;
+  padding: 16rpx;
+  border: 1rpx solid $paper-3;
+  border-radius: $r-control;
+}
+
+.enrich-provenance-title {
+  display: block;
+  font-size: $fs-micro;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+  color: $ink-3;
+}
+
+.enrich-prov-row {
+  display: flex;
+  margin-top: 10rpx;
+}
+
+.enrich-prov-key {
+  width: 160rpx;
+  flex-shrink: 0;
+  font-size: $fs-micro;
+  color: $ink-3;
+}
+
+.enrich-prov-value {
+  flex: 1;
+  font-size: $fs-micro;
+  color: $acc-2;
+  word-break: break-all;
+}
+
+.enrich-prov-disclaimer {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  line-height: 1.7;
+  color: $ink-4;
 }
 
 .qty-head {
