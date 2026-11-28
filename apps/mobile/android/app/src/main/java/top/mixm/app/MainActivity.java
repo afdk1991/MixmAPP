@@ -238,8 +238,10 @@ public class MainActivity extends BridgeActivity {
              */
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                Log.e(TAG, "WebView 渲染进程终止，didCrash="
-                        + (detail != null && detail.didCrash()));
+                boolean crashed = detail != null
+                        && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        && detail.didCrash();
+                Log.e(TAG, "WebView 渲染进程终止，didCrash=" + crashed);
                 if (view != null) {
                     ViewGroup parent = (ViewGroup) view.getParent();
                     if (parent != null) parent.removeView(view);

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!--
         深色模式覆盖：H5 已有真实深色主题（theme.scss 的 prefers-color-scheme 分支），
         因此夜间改用浅色系统栏图标 + 深色壳层底，与页面纸底色 #121716 对齐。
@@ -12,6 +12,6 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">@color/app_background</item>
         <item name="android:navigationBarColor">@color/app_background</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
     </style>
 </resources>
