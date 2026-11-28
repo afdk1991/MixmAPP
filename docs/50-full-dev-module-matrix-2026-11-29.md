@@ -305,14 +305,14 @@
 6. **图片基址根因收口**：H5 构建包装原先只在显式设置 `MIXMAPP_MEDIA_BASE` 时注入媒体源；未设置时 `client.ts` 只能回退 API origin，导致 `/media/...` 图被拼到 API 域。`scripts/build-h5.mjs` 新增 `resolveMediaBase()`，优先级为环境变量 > `apps/mobile/api-base.json.mediaBase` > 默认 `https://img.mixm.top`；重建后 `index.html` 同时包含 API 与媒体两个全局基址，浏览器网络请求已命中 `https://img.mixm.top/media/products/...-480.jpg`。
 7. **分类计数口径修正**：PG 分类节点原先使用导入缓存 `product_count`，下架商品不会回写缓存，导致树合计 18,419 与在线商品摘要 18,100 不一致；`db/postgres.ts` 的 `listChildCategories` 改为按 `listed is not false` 实时聚合，`c3_id` 有效叶子为权威归属，`c1_id` 仅在叶子缺失或失效时兜底，避免跨一级类目重复计数。只读生产库复核确认差额 6 条不是真实五金目录的孤儿分类，而是 `infra/sql/0002_mall.sql` 与 `demo-seed.ts` 同源的本地演示种子（`mix-p-1001..1006`，`source_key` 为空）。本轮新增 `0026_demo_product_flag.sql` 与 `isDemo` 口径：演示种子在公开列表、摘要总数、分类计数和详情读路径剔除；历史订单 / 购物车快照仍按 id 回显，不做物理删除。部署迁移完成后，公开商品总数应与一级分类合计收敛到真实目录 **18,094**。
 
-### 4.4 最终生产复核（main `f6b0c27`）
+### 4.4 最终生产复核（main `89a55cf`）
 
-- **工作流**：`ci`、`deploy`、`Android` 三个工作流在最终提交均为 `success`；部署包 job 完成 lint / typecheck / test / build:api / build:h5 / 产物抽检，API + H5 原子发布 job 完成版本断言与线上健康校验。Android 本地 `lintDebug`、`testDebugUnitTest`、`assembleDebug` 通过；`android.yml` 的 `HAS_SIGNING` 已改为要求 keystore、库口令、别名、key 口令四项 Secrets 同时存在，任一缺失只出 debug APK，不把未签名包视为 release AAB。
-- **公开 API**：`/healthz` 200；`/meta` 返回版本 `0.0.2`；`/mall/products/summary` 总数 **18,100**；`/mall/products` 首屏 20 条；`/mall/categories?parent=root` 8 个一级节点；`/home/rcs` 6 条推荐分类；`/home/ggs` 3 条广告位；样例商品评论公开读 200；样例缩略图 `https://img.mixm.top/...-480.jpg` 200 / `image/jpeg`。
-- **首页 DOM**：线上 `https://www.mixm.top/` 注入 API 基址 `https://api.mixm.top/mixmapp/api/v1`、媒体基址 `https://img.mixm.top`；触底后 40 张商品卡、9 个分类节点、6 个推荐分类、44 张图片、0 张破图；首页「全部商品」与列表标题均为 **18,100**。
-- **路由冒烟**：18 个注册路由 HTTP 200；CDP 复测首页、商城、详情、隐私、登录、注册、通行证、关于、注销、本机数据、后台、研究列表、研究详情、助手、404 均有正文渲染，破图 0；收藏 / 购物车 / 订单未登录时按设计跳转登录页。
+- **工作流**：`ci` `46182681526`、`deploy` `46182681557`、`Android` `46182681494` 均为 `success`；部署包 job 完成 lint / typecheck / test / build:api / build:h5 / 产物抽检，API + H5 原子发布 job 完成版本断言与线上健康校验。Android 本地 `lintDebug`、`testDebugUnitTest`、`assembleDebug` 通过；`android.yml` 的 `HAS_SIGNING` 要求 keystore、库口令、别名、key 口令四项 Secrets 同时存在，任一缺失只出 debug APK，不把未签名包视为 release AAB。
+- **公开 API**：`/healthz` 200；`/meta` 返回版本 `0.0.2`、`production`、`mall.demoMode=false`；`/mall/products/summary` 总数 **18,094**；`/mall/products` 首屏 20 条；`/mall/categories?parent=root` 8 个一级节点，分类合计 **18,094**；`/home/rcs` 6 条推荐分类；`/home/ggs` 3 条广告位；样例缩略图 `https://img.mixm.top/...-480.jpg` 200 / `image/jpeg`；演示种子 `mix-p-1001` 公开详情返回 **404**。
+- **首页 DOM**：线上 `https://www.mixm.top/` 注入 API 基址 `https://api.mixm.top/mixmapp/api/v1`、媒体基址 `https://img.mixm.top`；触底后 40 张商品卡、9 个分类节点、6 个推荐分类、45 张图片、0 张破图；首页「全部商品」与列表标题均为 **18,094**。
+- **路由冒烟**：18 个注册路由均有正文渲染，空页 0、破图 0；收藏 / 购物车 / 订单未登录时按设计跳转登录页。
 - **结算链路**：购物车提交已接通 `POST /mall/orders`，只提交选中的 A 态可结算行，携带收货信息、地址簿 ID、配送方式 / 时段、备注与 `fromCart`；结算会话保留幂等键，弱网重试或连点由服务端回放首单。成功后刷新购物车并跳转订单详情，失效行随 `skippedLines` 提示保留在车中；后端单测覆盖落库、扣库存、幂等重放、库存回滚与失效行拆分。本轮未使用真实账号在生产库重复下单。
-- **残留口径**：本轮提交前生产仍为旧口径，摘要 **18,100**、一级分类合计 **18,094**；6 条差额已定位为本地演示种子，代码与迁移将在本轮 deploy 后从公开目录剔除。短信 / 支付 / 地图 / 推送 / AI 真实链路缺凭据，保持 dev 回退或 `PROVIDER_DISABLED`，未伪造成功。`www.mix.top` 仍为停放跳转 `/lander`，与主域 `mixm.top` 不是同一解析状态；本轮未改 DNS，是否废弃需域名管理员确认。
+- **残留口径**：短信 / 支付 / 地图 / 推送 / AI 真实链路仍缺生产凭据，保持 dev/console 回退或 `PROVIDER_DISABLED`，未伪造成功。CI 签名 Secrets 仍未成功写入远程，Android 本轮只产出 debug APK；本地 keystore 仅用于本机已签 AAB 验证，不代表 CI release 产物已发布。`www.mix.top` 仍为停放跳转 `/lander`，与主域 `mixm.top` 不是同一解析状态；本轮未改 DNS，是否废弃需域名管理员确认。
 
 ---
 
