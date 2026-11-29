@@ -350,6 +350,26 @@
 - **标签对齐**：本地 `v0.0.2` 注解标签原先未推送到远端，其指向提交 `b27b34549c903f8700d46980444677a15e7542dd` 已在 `origin/main` 历史中；本轮已补推 `v0.0.2`。标签触发的 CI `46283709350` ✓；按 `deploy.yml` 口径，标签不触发生产发布，生产仍以 `main` 推送的 deploy 工作流为准。
 - **保留边界**：CloudBase 静态托管、GitHub Pages 预览、GHCR 镜像均为手动或暂停链路；Vercel / EdgeOne 受平台限制或缺凭据；Android release AAB 所需四项签名 Secrets 未在 GitHub 就位，当前 CI 只应视为 debug APK 产物；支付、短信、地图、推送、AI、OAuth 真实联调仍缺生产凭据，保持 dev/console/local/off/disabled 或 `PROVIDER_DISABLED`，不伪造真实成功。
 
+### 4.9 未打通边界复核（main `2ccbdc0`）
+
+- **已接线 / 已出产物**
+  - GitHub 主仓 `origin/main` 已与本地对齐；CI `46288371067` ✓、deploy `46288371028` ✓、Android `46288371006` ✓，head SHA `2ccbdc0b2cf391ecb2be6cb328bf10f24136db96`。
+  - 本地 `.secrets/release.keystore` 与 `keystore.properties` 对应的四项签名材料已写入 GitHub Secrets；Android job 完成 keystore 解码、`signReleaseBundle`、APK badging 与 AAB 验签，并上传 `mixmapp-release-aab-0.0.2`（artifact `15321047058`，4,090,117 字节）。
+  - 补签名后首个运行 `46287851145` 在验签步骤失败：自签名证书 PKIX 链告警叠加管道 SIGPIPE 被脚本当成阻断。现验签输出先落日志再匹配 `jar verified`，自签名链告警不再阻断；运行 `46288371006` 日志为 `jar verified.` 与 `AAB signature OK`。该证书仍是自签名 release keystore，上架前需按目标商店要求登记指纹，或后续改用正式上传密钥；CI AAB 不等同商店审核通过。
+  - 生产复测：`/healthz`、`/readyz`、`/meta` 200；`version=0.0.2`、`env=production`、`mall.demoMode=false`、`thirdParty.ai=disabled`、`sms=console`、`map=dev`、`push=dev`；公开商品 `total=18094`，一级分类 8 个；首页、manifest、SW、robots、sitemap 均 200。
+- **仍缺镜像 / 托管凭据，本轮未同步**
+  - **Gitee**：无 `gitee` remote、无私人令牌、无目标仓库 URL；`.gitee/pipeline.yml` 仅保留门禁与 Cloudflare Pages 发布适配。接线需目标仓地址、镜像授权令牌；若执行发布段，还需 Cloudflare account / token 变量。
+  - **GitLab**：无 GitLab Git remote、无推送令牌；仓内只有 GitLab OAuth 适配与配置，不构成源码镜像仓库。
+  - **GitHub Pages**：`pages.yml` 仅保留 `workflow_dispatch` 手动入口，push 自动发布已注释暂停；生产主站仍走腾讯云 `deploy.yml`。
+- **仍缺第三方生产凭据，保持 dev/console/off/disabled**
+  - **短信**：需 `SMS_PROVIDER=aliyun`、`ALIYUN_SMS_ACCESS_KEY_ID`、`ALIYUN_SMS_ACCESS_KEY_SECRET`、`ALIYUN_SMS_SIGN_NAME`、`ALIYUN_SMS_TEMPLATE_CODE`；现有通用阿里云 AK/SK 变量名不对应短信配置，且缺签名名与模板码。
+  - **支付**：微信需商户号、AppID、证书序列号、商户私钥、APIv3 密钥、平台公钥；支付宝需 APP_ID、应用私钥、支付宝公钥、HTTPS 回调地址；当前支付通道 `none/off`。
+  - **地图**：需 `MAP_PROVIDER=amap` 与 `AMAP_KEY`；当前为 `dev`。
+  - **推送**：需极光 `JPUSH_APP_KEY` + `JPUSH_MASTER_SECRET`，或 FCM `FCM_SERVICE_ACCOUNT_JSON` + `FCM_PROJECT_ID`；当前为 `dev`。
+  - **AI**：需 `AI_PROVIDER` 与 `AI_API_KEY`，可选 `AI_BASE_URL` / `AI_MODEL`；生产为 `disabled`，研究前端仍保持本地 mock / 占位报告口径。
+  - **OAuth**：各社交渠道 client ID / secret 未配置，`/meta` 中对应渠道保持 `off`。
+- **合规保留**：未再抓取或读取 `hznzcn.com` 源站（含镜像与图床），已入库商品保留不动；缺凭据链路不伪造成功，也不把 debug APK 视为正式 release 包。
+
 ---
 
 ## 5. 统一功能结构与扩展方案
