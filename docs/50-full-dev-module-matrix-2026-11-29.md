@@ -370,12 +370,15 @@
   - **OAuth**：各社交渠道 client ID / secret 未配置，`/meta` 中对应渠道保持 `off`。
 - **合规保留**：未再抓取或读取 `hznzcn.com` 源站（含镜像与图床），已入库商品保留不动；缺凭据链路不伪造成功，也不把 debug APK 视为正式 release 包。
 
-### 4.10 GitHub / Gitee 镜像对齐与 GitLab 阻断边界（main `c893747`）
+### 4.10 GitHub / Gitee 镜像对齐与 GitLab 阻断边界（main `79421a3`）
 
-- **本地与 GitHub 主仓**：工作树干净，本地 `main`、`origin/main`、Gitee `main` 对齐在 `c893747af0b0594605e165a00850af0d21489ebf`；标签 `v0.0.1`、`v0.0.2` 已在 GitHub 与 Gitee。最新 CI `46290645309` ✓、deploy `46290645305` ✓；生产首页 200，`/healthz=ok`，`/meta` 为 `0.0.2 / production / demoMode=false / ai=disabled / sms=console / map=dev / push=dev`，公开商品 `total=18094`，一级分类 8 个；robots、sitemap、manifest、Service Worker、样例媒体均 200。
-- **Gitee 镜像已对齐**：已配置 `gitee` remote `https://gitee.com/mallwm_admin/mim.git`。旧仓历史为改写前历史，与当前 `main` 无共同祖先；首轮按镜像口径以 `--force-with-lease` 将旧历史替换到 `60a6ae1`，随后文档提交快进到 `c893747`，并补推 `v0.0.1`、`v0.0.2`。Gitee 远端 `version.json` 读取为 `0.0.2`，与本地基线一致。Gitee Go 门禁段可随 push 触发；发布段若要推 Cloudflare Pages，仍需在 Gitee 流水线配置 `MIXMAPP_API_BASE`、`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`CF_PAGES_PROJECT`；生产主站仍以腾讯云 `deploy.yml` 为准。
+- **本地与 GitHub 主仓**：工作树干净，本地 `main`、`origin/main`、Gitee `main` 对齐在 `79421a398b0000fe54fac287632b8f1b2db9a666`；标签 `v0.0.1`、`v0.0.2` 已在 GitHub 与 Gitee。最新 CI `46291129702` ✓、deploy `46291129772` ✓；生产首页 200，`/healthz=ok`，`/meta` 为 `0.0.2 / production / demoMode=false / ai=disabled / sms=console / map=dev / push=dev`，公开商品 `total=18094`，一级分类 8 个；robots、sitemap、manifest、Service Worker、样例媒体均 200。
+- **Gitee 镜像已对齐**：已配置 `gitee` remote `https://gitee.com/mallwm_admin/mim.git`。旧仓历史为改写前历史，与当前 `main` 无共同祖先；首轮按镜像口径以 `--force-with-lease` 将旧历史替换到 `60a6ae1`，随后文档提交快进到 `79421a3`，并补推 `v0.0.1`、`v0.0.2`。Gitee 远端 `version.json` 读取为 `0.0.2`，与本地基线一致。Gitee Go 门禁段可随 push 触发；发布段若要推 Cloudflare Pages，仍需在 Gitee 流水线配置 `MIXMAPP_API_BASE`、`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`CF_PAGES_PROJECT`；生产主站仍以腾讯云 `deploy.yml` 为准。
 - **GitLab 镜像未接通**：本机无 GitLab Git remote、无推送令牌、无 `glab` / `gitlab` CLI，当前运行时也没有可调用的 GitLab MCP 工具。仓内 `services/api/config/oauth-providers.json` 中的 `gitlab` 只是网站 OAuth 登录适配，不是源码镜像仓库。接线前需提供 GitLab 实例地址、namespace / 项目路径与具备 write 权限的授权令牌。
-- **其他托管 / 镜像链路**：GitHub Pages 工作流仅保留 `workflow_dispatch`，仓库 Pages API 返回 404，未启用；GHCR Image 工作流同样暂停为手动入口，现有容器包为旧 `mim-api`，未推新 `mixmapp` 镜像。支付、短信、地图、推送、AI、OAuth 真实联调仍缺生产凭据；Android release AAB 为现有自签名 keystore 签出的 CI 产物，不等同商店审核通过。
+- **GitHub Pages 手动发布已接通**：仓库 Pages 站点已按 GitHub Actions 构建类型启用，预览地址 `https://afdk1991.github.io/MixmAPP/`；手动运行 `46291666432` ✓，首页探针 200，API / 媒体基址注入到 `api.mixm.top` 与 `img.mixm.top`。`pages.yml` 的 push 自动发布段仍保持注释，后续不会随 `main` 推送自动更新 Pages。
+- **GHCR 镜像已接通**：Image 工作流已从手动停用状态启用并手动运行 `46291626625` ✓；`ghcr.io/afdk1991/mixmapp` 已推 `latest` 与 `79421a398b0000fe54fac287632b8f1b2db9a666` 标签，迁移与容器启动冒烟通过。`image.yml` 的 push 自动构建段仍保持注释。
+- **Android 最新产物**：手动运行 `46291640145` ✓，release AAB artifact `15322331829`（`mixmapp-release-aab-0.0.2`），debug APK artifact `15321769870`。该 AAB 仍由现有自签名 release keystore 签出，不等同应用商店审核通过；上架前需登记商店指纹或更换正式上传密钥。
+- **仍缺第三方生产凭据**：支付、短信、地图、推送、AI、OAuth 真实联调仍缺完整渠道配置，保持 `disabled / off / console / dev` 保守口径，不伪造真实成功。
 
 ---
 
