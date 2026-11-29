@@ -4,14 +4,18 @@
 
     <view class="head">
       <text class="eyebrow">ASSISTANT</text>
-      <text class="sub mono">{{ aiState === 'dev' ? 'DEV ECHO' : 'LIVE AI' }}</text>
+      <text class="sub mono">{{ aiState === 'disabled' ? 'DISABLED' : aiState === 'dev' ? 'DEV ECHO' : 'LIVE AI' }}</text>
     </view>
 
     <view v-if="aiState === 'dev'" class="demo-note">
       <text class="demo-note-text">开发态回显：配置 AI_PROVIDER / AI_API_KEY 后自动切换真实模型。</text>
     </view>
 
-    <view class="stream">
+    <view v-if="aiState === 'disabled'" class="demo-note demo-note--off">
+      <text class="demo-note-text">AI 服务未在当前环境开通；配置 AI_PROVIDER / AI_API_KEY 后再使用对话。</text>
+    </view>
+
+    <view v-if="aiState !== 'disabled'" class="stream">
       <view v-for="(line, i) in lines" :key="i" class="bubble-wrap" :class="`bubble-wrap--${line.role}`">
         <view class="bubble" :class="`bubble--${line.role}`">
           <text class="bubble-text">{{ line.content }}</text>
@@ -26,7 +30,7 @@
 
     <text v-if="error" class="mx-field-error">{{ error }}</text>
 
-    <view class="composer">
+    <view v-if="aiState !== 'disabled'" class="composer">
       <input
         class="composer-input"
         type="text"
@@ -116,6 +120,14 @@ async function send(): Promise<void> {
   font-size: $fs-micro;
   line-height: 1.5;
   color: $ink-3;
+}
+
+.demo-note--off {
+  background: $amber-soft;
+}
+
+.demo-note--off .demo-note-text {
+  color: $amber;
 }
 
 .stream {

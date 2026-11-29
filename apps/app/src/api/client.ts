@@ -701,11 +701,12 @@ export function providerState(key: string): string {
 }
 
 /**
- * 能力是否已装配：与「关于与能力」页同一口径，非 off 即视为已配置回退态。
- * dev/console/local 表示有安全回退、可走通链路；真正调外部渠道仍以 provider 名为准。
+ * 能力是否已装配：与「关于与能力」页同一口径。
+ * dev/console/local 表示有安全回退、可走通链路；off/disabled 表示生产未开通，前端不露出入口。
  */
 export function providerLive(key: string): boolean {
-  return providerState(key) !== 'off';
+  const state = providerState(key);
+  return state !== 'off' && state !== 'disabled';
 }
 
 export type DbStatusDto = {

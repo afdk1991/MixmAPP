@@ -68,7 +68,20 @@ export class DevAi implements AiProvider {
   }
 }
 
+/** 生产环境未配置真实 AI 通道：明确 503，不返回可被误当成模型回答的回显文本。 */
+export class DisabledAiProvider implements AiProvider {
+  readonly name = 'disabled';
+  readonly model = 'disabled';
+
+  async chat(): Promise<{ content: string }> {
+    throw new AppError('PROVIDER_DISABLED', 'AI 服务未在生产环境配置，请设置 AI_PROVIDER 与 AI_API_KEY');
+  }
+}
+
 export function createAiProvider(config: Config): AiProvider {
-  if (config.ai.provider === 'dev' || !config.ai.apiKey) return new DevAi();
+  const unconfigured = config.ai.provider === 'dev' || !config.ai.apiKey;
+  if (unconfigured) {
+    return config.env === 'production' ? new DisabledAiProvider() : new DevAi();
+  }
   return new OpenAiCompatProvider(config.ai.provider, config.ai);
 }

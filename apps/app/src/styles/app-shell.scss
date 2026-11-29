@@ -130,6 +130,16 @@
   transform: none;
 }
 
+/* 键盘可达焦点：全局统一品牌青描边，避免各页面自造焦点态或焦点不可见。 */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+.mx-tap:focus-visible {
+  outline: 2px solid $brand;
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mx-tap,
   .mx-tap:active {

@@ -4,6 +4,7 @@ import { loadConfig } from '../src/config.js';
 import { createSmsProvider } from '../src/adapters/sms.js';
 import { AmapProvider, createMapProvider } from '../src/adapters/map.js';
 import { createPushProvider } from '../src/adapters/push.js';
+import { createAiProvider } from '../src/adapters/ai.js';
 
 function makeConfig(patch: Partial<Config>): Config {
   return { ...loadConfig(), ...patch };
@@ -50,6 +51,41 @@ describe('生产环境禁用 dev / console 适配器', () => {
     await expect(push.push({ tokens: ['t1'], title: 't', body: 'b' })).rejects.toMatchObject({
       code: 'PROVIDER_DISABLED',
     });
+  });
+
+  it('dev AI 在生产环境拒绝返回回显文本', async () => {
+    const ai = createAiProvider(
+      makeConfig({
+        env: 'production',
+        ai: { provider: 'dev', baseUrl: '', apiKey: '', model: '' },
+      }),
+    );
+    await expect(
+      ai.chat({ messages: [{ role: 'user', content: '你好' }] }),
+    ).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
+  });
+
+  it('生产环境缺少 AI Key 时禁用，不伪装成已接入模型', async () => {
+    const ai = createAiProvider(
+      makeConfig({
+        env: 'production',
+        ai: { provider: 'openai', baseUrl: 'https://example.com', apiKey: '', model: 'test' },
+      }),
+    );
+    await expect(
+      ai.chat({ messages: [{ role: 'user', content: '你好' }] }),
+    ).rejects.toMatchObject({ code: 'PROVIDER_DISABLED' });
+  });
+
+  it('开发环境仍保留 AI dev 回显通道用于本地联调', async () => {
+    const ai = createAiProvider(
+      makeConfig({
+        env: 'development',
+        ai: { provider: 'dev', baseUrl: '', apiKey: '', model: '' },
+      }),
+    );
+    const reply = await ai.chat({ messages: [{ role: 'user', content: '你好' }] });
+    expect(reply.content).toContain('开发态 AI 回显');
   });
 
   it('开发环境仍保留 console / dev 通道用于本地联调', async () => {

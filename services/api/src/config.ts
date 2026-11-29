@@ -623,6 +623,8 @@ export function dbHostOf(url: string): string {
 
 /** 给健康检查用的能力快照，绝不外泄密钥。 */
 export function capabilitySnapshot(config: Config): Record<string, string> {
+  const aiUnconfigured = config.ai.provider === 'dev' || !config.ai.apiKey;
+  const ai = config.env === 'production' && aiUnconfigured ? 'disabled' : config.ai.provider;
   return {
     sms: config.sms.provider,
     wechatOauth: config.oauth.providers.wechat.enabled ? 'on' : 'off',
@@ -638,7 +640,7 @@ export function capabilitySnapshot(config: Config): Record<string, string> {
     map: config.map.provider,
     storage: config.storage.provider,
     push: config.push.provider,
-    ai: config.ai.provider,
+    ai,
   };
 }
 

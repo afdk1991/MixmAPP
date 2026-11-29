@@ -470,7 +470,7 @@ api 模块 / 适配器（services/api/src/modules/*, adapters/*）
 | O4 | 低 | 评论 POST 无独立 per-user 阈值，共享全局桶；无敏感词 / 重复内容去重 | `routes/comments.ts`；安全报告 R3 | 放量后加 per-user 分钟 / 日级独立阈值与去重 |
 | O5 | 低 | 评论注销级联未接入：PG `author_id on delete set null` 兜底留行，memory 驱动未清除 / 脱敏；审核队列未做（`pending` 保留但写入恒 approved） | `modules/comments.ts`；`db/postgres.ts`；安全报告 §5 | 把 comments 纳入 `DeletionCascadeCounts` 与双驱动 erase 路径；补后台审核接口 / 界面 |
 | O6 | 低 | 限流桶 / 短信日计数 / 后台会话为进程内存态，多实例不共享 | 安全报告 R4；`app.ts`、`modules/auth.ts`、`modules/admin-console.ts` | 水平扩实例前迁共享存储（Redis / DB） |
-| O7 | 低 | AI 通道生产缺 `Disabled*` 拒绝占位：`AI_PROVIDER=dev` 或无 Key 时返回开发态回显（其余四类 provider 已有拒绝占位） | `adapters/ai.ts:27`；安全报告 R5 | 仿 map/push 适配器增加 `DisabledAiProvider`，生产 dev 通道抛 `PROVIDER_DISABLED` |
+| O7 | 已收口 | 生产 AI `dev` 或无 Key 不再返回可被误当成模型回答的回显；`DisabledAiProvider` 明确抛 `PROVIDER_DISABLED`，能力快照下发 `disabled`，前端隐藏助手入口并展示未开通说明；本地开发仍保留 `DevAi` 联调回显 | `adapters/ai.ts`；`config.ts` `capabilitySnapshot()`；`apps/app/src/api/client.ts`；`pages/assistant/index.vue`；`test/provider-adapters.test.ts`、`test/provider-readiness.test.ts` | 凭据齐备后接入真实 OpenAI 兼容通道并做最小联调 |
 | O8 | 低 | 账号昵称 / 简介（`PATCH /me`）服务端只做长度校验，未剥标签；当前前端纯文本渲染、无 `v-html` 兜底 | 安全报告 R6；`contracts/index.ts` 资料 schema | updateProfile 入库前统一标签剥离，展示侧保持纯文本 |
 | O9 | 低 | 打包产物需复核不含 `.secrets/`、`*.keystore`、`*.jks`、明文 AK/SK；本地 `.pre-security.bak` 勿进发布包 | 安全报告 R7、R9；`.gitignore:44-49` | CI / 打包步骤加产物扫描；keystore 走签名流水线单独注入 |
 | O10 | 低 | JWT 未设 `audience`；上传签名密钥 `STORAGE_SIGN_SECRET` 留空时回落 `JWT_SECRET`，两类签名共用密钥域 | 安全报告 R8；`lib/jwt.ts`、`adapters/storage.ts`、`.env.example` | JWT 补 `aud` 并校验；上传签名使用独立密钥分离轮换 |

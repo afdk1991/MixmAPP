@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Config } from '../src/config.js';
-import { loadConfig } from '../src/config.js';
+import { capabilitySnapshot, loadConfig } from '../src/config.js';
 import { checkProviders, summarizeReadiness } from '../src/lib/provider-check.js';
 
 /** 基于当前环境配置派生测试配置：只覆盖被测字段，避免手写整份 Config。 */
@@ -27,6 +27,11 @@ describe('第三方服务启动自检', () => {
     expect(readiness.status.map).toBe('unconfigured');
     expect(readiness.status.push).toBe('unconfigured');
     expect(summarizeReadiness(readiness)).toContain('errors=');
+  });
+
+  it('生产未配置 AI 时能力快照标记 disabled，本地仍保留 dev 回退', () => {
+    expect(capabilitySnapshot(makeConfig({ env: 'production' })).ai).toBe('disabled');
+    expect(capabilitySnapshot(makeConfig({ env: 'development' })).ai).toBe('dev');
   });
 
   it('阿里云短信缺模板号时给出具体缺失项', () => {

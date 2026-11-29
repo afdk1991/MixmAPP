@@ -509,7 +509,7 @@ function chooseTheme(next: ThemePref): void {
   themePref.value = next;
 }
 
-/** AI 能力已装配（含 dev 回退）才展示助手入口；off 时隐藏。 */
+/** AI 能力真实装配或存在安全回退时展示助手入口；off/disabled 时隐藏。 */
 const aiLive = computed(() => providerLive('ai'));
 
 /** 已配置过后台令牌才在通行证页露出后台入口；未配置时走关于页隐藏手势进入。 */
