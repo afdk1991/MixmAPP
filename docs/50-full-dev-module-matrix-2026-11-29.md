@@ -341,6 +341,15 @@
 - **生产复测**：第二轮 CI `46275301665` ✓、deploy `46275301672` ✓、Android `46275301752` ✓。线上 `healthz=ok`、版本 `0.0.2`、环境 `production`、`ai=disabled`、`demoMode=false`，公开目录 `total=18094`；演示种子 `mix-p-1001` 详情仍为 404。浏览器复核：首页与商城 robots 为 `index,follow,max-image-preview:large`，助手 / 研究列表 / 研究详情为 `noindex,nofollow`；助手显示 `DISABLED`，研究页与研究详情显示“研究助手未开通”，均无提问框、输入框或 mock 报告；抽样商品图 0 破图；`/manifest.webmanifest` 为 `application/manifest+json`，`/sw.js` 为 `application/javascript`，sitemap 与 robots 正常。
 - **未完成项**：真实 `/ai/research` 端点、检索来源与报告持久化仍待 AI 凭据和后端契约落地；本回合未把 mock 数据描述为真实研究结果。
 
+### 4.8 远程同步、标签对齐与生产发布复核（main `cfd815b`）
+
+- **仓库状态**：本地 `main` 与 `origin/main` 对齐在 `cfd815bc480466e4f6bbff0646038ca03b2ddc3d`，工作树干净；当前 Git 远端仅配置 GitHub `origin`。仓库内保留 `.gitee/pipeline.yml` 与 GitLab/OAuth 适配代码，但未配置 Gitee/GitLab Git remote，本机也未发现对应镜像仓库授权或私人令牌，因此不能把未授权镜像伪造成已同步。
+- **本地门禁复核**：`pnpm lint` ✓；`pnpm typecheck` ✓；`pnpm --filter @mixmapp/api test` ✓（**254 passed / 9 skipped**，PG 集成测试无本地库跳过）；`pnpm build:api` ✓；`pnpm build:h5` ✓；`verify-jamstack.mjs` ✓ **35 通过 / 0 失败**；`provider-readiness.mjs` ✓ 阻断项 0。
+- **远端流水线**：`cfd815b` 的 CI `46276000998` ✓、deploy `46276000991` ✓；deploy 构建包、H5 抽检、API/H5 原子发布、版本断言与线上健康校验均成功。
+- **生产探针**：`/healthz` 200 `{"status":"ok"}`；`/readyz` 200 `{"ready":true}`；`/meta` 返回版本 `0.0.2`、环境 `production`、`mall.demoMode=false`、`thirdParty.ai=disabled`、`thirdParty.sms=console`；公开商品摘要 `total=18094`，一级分类 8 个；首页 200，首页 robots 为 `index,follow,max-image-preview:large`，canonical 指向 `https://www.mixm.top/`；`/manifest.webmanifest` 200 / `application/manifest+json`，`/sw.js` 200，`/robots.txt` 与 `/sitemap.xml` 200；样例媒体 200 / `image/jpeg`。
+- **标签对齐**：本地 `v0.0.2` 注解标签原先未推送到远端，其指向提交 `b27b34549c903f8700d46980444677a15e7542dd` 已在 `origin/main` 历史中；本轮已补推 `v0.0.2`。标签触发的 CI `46283709350` ✓；按 `deploy.yml` 口径，标签不触发生产发布，生产仍以 `main` 推送的 deploy 工作流为准。
+- **保留边界**：CloudBase 静态托管、GitHub Pages 预览、GHCR 镜像均为手动或暂停链路；Vercel / EdgeOne 受平台限制或缺凭据；Android release AAB 所需四项签名 Secrets 未在 GitHub 就位，当前 CI 只应视为 debug APK 产物；支付、短信、地图、推送、AI、OAuth 真实联调仍缺生产凭据，保持 dev/console/local/off/disabled 或 `PROVIDER_DISABLED`，不伪造真实成功。
+
 ---
 
 ## 5. 统一功能结构与扩展方案
