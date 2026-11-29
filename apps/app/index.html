@@ -25,7 +25,7 @@
        *  - 开发服务器（dev 的入口是 /src/main.ts，产物才是 /assets/index-*.js）；
        *  - Capacitor 原生壳（window.Capacitor 存在，壳内静态资源由 cap sync 覆盖，
        *    SW 缓存会导致壳升级后仍命中旧资源）；localhost / 127.0.0.1 同样跳过。
-       * manifest 与 SW 均用相对路径，兼容根路径与 /mixmapp/ 之类子路径部署。 */
+       * manifest 与 SW 使用站点根路径，避免深路由把资源解析到 /pages/... 下。 */
       (function () {
         function enablePwa() {
           try {
@@ -35,9 +35,9 @@
             if (location.protocol !== 'https:' || host === 'localhost' || host === '127.0.0.1') return;
             var link = document.createElement('link');
             link.rel = 'manifest';
-            link.href = 'manifest.webmanifest';
+            link.href = '/manifest.webmanifest';
             document.head.appendChild(link);
-            navigator.serviceWorker.register('sw.js').catch(function () {});
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
           } catch (e) {}
         }
         if (document.readyState === 'complete') enablePwa();
