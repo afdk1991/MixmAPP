@@ -332,12 +332,13 @@
 - **生产复测**：CI `46271847963` ✓、deploy `46271848036` ✓、Android `46271847908` ✓。线上 `healthz=ok`、`version=0.0.2`、`env=production`、`mall.demoMode=false`、`thirdParty.ai=disabled`；公开目录 `total=18094`、一级分类 8 个；样例媒体 200 / `image/jpeg`；演示种子 `mix-p-1001` 公开详情 404。浏览器复核首页、商城、通行证、助手深链接：首页与通行证不露出 AI 入口，助手页显示 `DISABLED` 且无输入框；`/manifest.webmanifest` 返回 `application/manifest+json`，SW 注册作用域为站点根。匿名访客看到的购物车 / 收藏 401 属于未登录鉴权态，不是前端崩溃。
 - **未完成项**：研究前端数据层仍是本地 mock 工厂 / 占位报告；支付、短信、地图、推送、AI、OAuth 真实联调仍缺生产凭据；Android release AAB 签名 Secrets 未在远程就位；SSG 仅 Top 500 商品，旧域与站点基址口径待域名管理员确认。
 
-### 4.7 研究能力保守隐藏与 SEO 收口（本地门禁已过，待部署复测）
+### 4.7 研究能力保守隐藏与 SEO 收口（已发布生产并复测）
 
 - **状态口径**：研究助手与智能助手同属 AI 能力域。`ai=off/disabled` 或 `/meta` 读取失败时，研究列表、研究详情均显示未开通空态，隐藏提问框、示例问题、历史记录与报告正文；`dev/on` 等可演示状态下才继续由本地 mock 工厂承接 UI。
 - **假报告收口**：未知研究记录 ID 不再生成“深度研究示例”兜底报告，`getResearch` 返回 `null` 后走既有空态；避免把不存在的任务渲染成已完成、带来源数的伪报告。
 - **SEO 口径**：研究列表、研究详情、智能助手路由标记 `noindex`；这些页面要么是演示数据，要么在生产环境处于关闭态，不进入公开收录候选。同时修正首页对外路径 `/` 未映射到内部首页路由的问题，避免运行期把首页误标成 `noindex`。
 - **本地门禁**：`pnpm lint` ✓；`pnpm typecheck` ✓；`pnpm --filter @mixmapp/api test` ✓（**254 passed / 9 skipped**，PG 集成测试无库跳过）；`pnpm build:api` ✓；`pnpm build:h5` ✓；`verify-jamstack.mjs` ✓ **35 通过 / 0 失败**；`provider-readiness.mjs` ✓ 阻断项 0。本地 127.0.0.1 预览在 meta 不可达时，研究列表与详情均显示“研究助手未开通”，未渲染提问框或 mock 报告；首页 robots 为 `index,follow,max-image-preview:large`，商城可索引，账号 / 研究 / 助手路由保持 `noindex,nofollow`。
+- **生产复测**：第二轮 CI `46275301665` ✓、deploy `46275301672` ✓、Android `46275301752` ✓。线上 `healthz=ok`、版本 `0.0.2`、环境 `production`、`ai=disabled`、`demoMode=false`，公开目录 `total=18094`；演示种子 `mix-p-1001` 详情仍为 404。浏览器复核：首页与商城 robots 为 `index,follow,max-image-preview:large`，助手 / 研究列表 / 研究详情为 `noindex,nofollow`；助手显示 `DISABLED`，研究页与研究详情显示“研究助手未开通”，均无提问框、输入框或 mock 报告；抽样商品图 0 破图；`/manifest.webmanifest` 为 `application/manifest+json`，`/sw.js` 为 `application/javascript`，sitemap 与 robots 正常。
 - **未完成项**：真实 `/ai/research` 端点、检索来源与报告持久化仍待 AI 凭据和后端契约落地；本回合未把 mock 数据描述为真实研究结果。
 
 ---
