@@ -942,7 +942,7 @@ onShow(() => {
   min-height: 100vh;
   background: $paper;
   /* tabBar 页面：为原生底部标签栏 + 安全区 + 软键盘留距离 */
-  padding: $sp-4 $sp-3 calc(140rpx + var(--mx-tabbar-h) + var(--mx-safe-bottom) + var(--mx-ime-bottom));
+  padding: $sp-4 $page-x calc(140rpx + var(--mx-tabbar-h) + var(--mx-safe-bottom) + var(--mx-ime-bottom));
 }
 
 /* 页头只留 eyebrow：页面名在 mx-bar，全局 .page-head 的 $sp-5 顶距收紧到 $sp-4 */

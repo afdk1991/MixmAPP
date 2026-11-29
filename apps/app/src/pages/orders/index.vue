@@ -378,12 +378,12 @@ onLoad((options) => {
 .page {
   min-height: 100vh;
   background: $paper;
-  padding: 0 $sp-3 calc($sp-8 + var(--mx-safe-bottom));
+  padding: 0 $page-x calc($sp-8 + var(--mx-safe-bottom));
 }
 
 /* ---------- 页头：eyebrow + 等宽计数（页面名在 mx-bar，这里不重复） ---------- */
 .head {
-  padding: $sp-4 4rpx $sp-4;
+  padding: $sp-4 0 $sp-4;
 }
 
 .sub {

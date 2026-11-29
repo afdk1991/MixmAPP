@@ -15,7 +15,12 @@
   --mx-paper-2: #ebece7;
   --mx-paper-3: #dedfd8;
   --mx-shell: #ffffff;
+  --mx-shell-hover: #f7f8f4;
   --mx-shell-fade: rgba(255, 255, 255, 0);
+  --mx-line-strong: rgba(17, 20, 19, 0.18);
+  --mx-page-x: 32rpx;
+  --mx-section-y: 40rpx;
+  --mx-grid-gap: 24rpx;
 
   /* 文字：全站彩色正文（靛蓝体系，取自强调色 --mx-acc-2 的同色阶）。
    * 四级都保留足够的明度差，浅底对比度实测：ink 15.6:1 / ink-2 11.4:1 / ink-3 6.8:1 /
@@ -110,7 +115,12 @@
   --mx-paper-2: #1b211f;
   --mx-paper-3: #2b3330;
   --mx-shell: #171d1b;
+  --mx-shell-hover: #202825;
   --mx-shell-fade: rgba(23, 29, 27, 0);
+  --mx-line-strong: rgba(244, 244, 241, 0.22);
+  --mx-page-x: 32rpx;
+  --mx-section-y: 40rpx;
+  --mx-grid-gap: 24rpx;
 
   /* 深色底同样保持彩色正文：浅靛蓝四级，对 #121716 / #171d1b / #1b211f 均 ≥5.4:1。 */
   --mx-ink: #e6ebff;
@@ -403,6 +413,7 @@ html body textarea::placeholder {
 /* ---------- 外壳 ---------- */
 .sheet {
   background: $shell;
+  border: 1rpx solid $paper-3;
   border-radius: $r-card;
   box-shadow: $shadow-card;
 }
@@ -439,6 +450,117 @@ html body textarea::placeholder {
   border: 1rpx solid $on-deep-line;
   box-shadow: $shadow-lift;
   color: $on-deep;
+}
+
+/* 标准页面骨架：二级页可直接挂 .mx-page，局部再覆盖安全区与底部操作坞留白。 */
+.mx-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  background: $paper;
+  padding: 0 $page-x calc(#{$sp-8} + var(--mx-safe-bottom, 0px));
+}
+
+.mx-page--flush {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.mx-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  padding: $sp-5 $page-x $sp-3;
+}
+
+.mx-panel {
+  box-sizing: border-box;
+  margin-top: $section-y;
+  padding: $sp-4;
+  background: $shell;
+  border: 1rpx solid $paper-3;
+  border-radius: $r-card;
+  box-shadow: $shadow-card;
+}
+
+.mx-panel__head {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  margin-bottom: $sp-3;
+}
+
+.mx-panel__title {
+  display: block;
+  font-family: $font-display;
+  font-size: $fs-h3;
+  font-weight: 800;
+  line-height: $lh-tight;
+  letter-spacing: $ls-tight;
+  color: $ink;
+}
+
+.mx-panel__lede {
+  display: block;
+  font-size: $fs-meta;
+  line-height: $lh-body;
+  color: $ink-3;
+}
+
+.mx-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.mx-list__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $sp-3;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid $paper-2;
+}
+
+.mx-list__row--last {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.mx-grid {
+  display: grid;
+  gap: $grid-gap;
+}
+
+.mx-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mx-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mx-grid--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mx-hero {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: $sp-6 $sp-5;
+  border-radius: $r-shell;
+  background:
+    radial-gradient(120% 90% at 88% -14%, $brand-wash-strong, transparent 58%),
+    linear-gradient(158deg, $deep 0%, $deep-2 62%, $deep-3 120%);
+  color: $on-deep;
+}
+
+@media (hover: hover) {
+  .mx-card:not(.mx-card--deep):hover,
+  .mx-panel:hover,
+  .sheet:hover {
+    background: $shell-hover;
+    border-color: $line-strong;
+  }
 }
 
 .mx-section {
@@ -676,6 +798,11 @@ html body textarea::placeholder {
   line-height: $lh-body;
 }
 
+.field:focus {
+  border-color: $brand-deep;
+  background: $shell;
+}
+
 .field-ph {
   color: $ink-4;
   font-size: $fs-meta;
@@ -822,6 +949,14 @@ html body textarea::placeholder {
   .page--auth {
     --shell-w: 520px;
     max-width: 520px;
+  }
+
+  .mx-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mx-grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .bar {

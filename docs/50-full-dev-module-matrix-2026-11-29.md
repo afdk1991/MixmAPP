@@ -481,6 +481,16 @@ api 模块 / 适配器（services/api/src/modules/*, adapters/*）
 | `.tmp/preview-benchmark.mjs`（本地预览，gitignored） | 联调辅助 | 托管 H5 产物并把未夹具化的 `/mixmapp/api/v1/*` 同源反代到上游；HTML 注入同源 API 基址，规避本地 4173 跨域 CORS | 浏览器侧 DOM 复测 20 卡 / 9 分类 / 6 推荐 / 0 破图 |
 | `.tmp/check-home-dom.mjs`（本地探针，gitignored） | QA 探针 | CDP 读取首页 `API_BASE`、卡片数、分类数、推荐数、图片数 / 破图数、媒体请求与首屏文本 | 输出 `cards=20, categories=9, hot=6, images=25, broken=0, total=18,100`，媒体请求命中 `https://img.mixm.top/...-480.jpg` |
 
+### 6.5 主题令牌与页面节奏收口（2026-11-30）
+
+| 新增 / 修改文件 | 对应模块 | 关键功能 | 测试证据 | 未完成项 |
+| --- | --- | --- | --- | --- |
+| `apps/app/src/uni.scss`（修改） | 主题令牌 | 新增 `$shell-hover`、`$line-strong`、`$page-x`、`$section-y`、`$grid-gap` 映射 | `pnpm lint` ✓；`pnpm typecheck` ✓；`build:h5` ✓ | — |
+| `apps/app/src/styles/theme.scss`（修改） | 全局主题 | 明暗双主题补齐悬浮面 / 强调描边 / 页面留白 / 区块间距 / 网格间距令牌；新增 `.mx-page`、`.mx-panel`、`.mx-list`、`.mx-grid`、`.mx-hero` 等共享原语；卡片与面板补 hover 表面、发丝描边和输入框 focus 描边；桌面断点三 / 四列网格 | `verify-jamstack.mjs` **35 通过 / 0 失败**；本地 390 / 1280 宽度复测无横向溢出、0 破图 | 局部旧页面样式尚未全部迁移到新增 `mx-*` 共享原语；本轮以令牌收口、表面反馈和间距节奏为主 |
+| `apps/app/src/pages/{assistant,me/favorites,orders,cart,mall,settings/about,settings/local-data,me,admin}/index.vue` 等 9 个页面（修改） | 页面节奏 | 根容器横排留白统一到 `$page-x`；页头去掉重复横排内边距，由根容器提供左右留白；后台深场页头保持纵向节奏 | 本地 H5 预览逐路由探测 18 个页面：`scrollWidth ≤ clientWidth`、`badImages=0`；控制台错误仅为本地静态站访问生产 API 的预期 CORS 拦截 | 生产同域页面需在部署后复测数据态与真实视觉 |
+
+> 本轮门禁：API 测试 **254 passed / 9 skipped**（PG 集成测试在无本地库环境跳过）；`build:api` ✓；`build:h5` ✓（325 个静态快照，3000 个商品 URL + 83 个分类 URL，H5 产物 4279.1 KB）；`provider-readiness.mjs` 阻断项 **0**（development 口径 sms=console、pay=none、map=dev、push=dev）。
+
 ---
 
 ## 7. Open Risks 与遗留项（QA 轮回填）

@@ -190,7 +190,7 @@ function askClearAll(): void {
 .page {
   min-height: 100vh;
   background: $paper;
-  padding: $sp-4 $sp-3 calc($sp-8 + var(--mx-safe-bottom));
+  padding: $sp-4 $page-x calc($sp-8 + var(--mx-safe-bottom));
 }
 
 .block {

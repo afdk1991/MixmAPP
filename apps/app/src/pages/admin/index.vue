@@ -553,13 +553,13 @@ onLoad(() => {
   overflow-x: hidden;
   min-height: 100vh;
   background: $paper;
-  padding: 0 $sp-3 calc($sp-8 + var(--mx-safe-bottom));
+  padding: 0 $page-x calc($sp-8 + var(--mx-safe-bottom));
 }
 
 /* ---------- 深场页头：用深场令牌，不在页面里写裸色值 ---------- */
 .head {
   box-sizing: border-box;
-  padding: $sp-5 $sp-4 $sp-4;
+  padding: $sp-5 0 $sp-4;
   background:
     radial-gradient(120% 90% at 88% -14%, $brand-wash-strong, transparent 58%),
     linear-gradient(158deg, $deep 0%, $deep-2 62%, $deep-3 120%);

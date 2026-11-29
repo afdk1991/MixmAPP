@@ -997,7 +997,7 @@ function onShellRefresh(): void {
   min-height: 100vh;
   background: $paper;
   /* tabBar 页面：为原生底部标签栏 + 安全区 + 软键盘留距离，避免列表底部被遮挡 */
-  padding: 0 $sp-3 calc(140rpx + var(--mx-tabbar-h) + var(--mx-safe-bottom) + var(--mx-ime-bottom));
+  padding: 0 $page-x calc(140rpx + var(--mx-tabbar-h) + var(--mx-safe-bottom) + var(--mx-ime-bottom));
 }
 
 /* ---------- 页头：eyebrow + 等宽计数 + 发丝线（页面大标已上移到 mx-bar，这里不再重复） ---------- */

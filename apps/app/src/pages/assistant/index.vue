@@ -117,14 +117,14 @@ async function send(): Promise<void> {
 .page {
   min-height: 100vh;
   background: $paper;
-  padding: 0 $sp-3 calc($sp-6 + var(--mx-safe-bottom) + var(--mx-ime-bottom));
+  padding: 0 $page-x calc($sp-6 + var(--mx-safe-bottom) + var(--mx-ime-bottom));
   display: flex;
   flex-direction: column;
 }
 
 /* 页眉：eyebrow + 等宽状态行（页面名在 mx-bar，这里不重复） */
 .head {
-  padding: $sp-4 4rpx $sp-4;
+  padding: $sp-4 0 $sp-4;
 }
 
 .sub {

@@ -11,6 +11,11 @@ $paper: var(--mx-paper);         // 页面底：暖白纸（深色=暖石墨）
 $paper-2: var(--mx-paper-2);     // 次级底 / 骨架
 $paper-3: var(--mx-paper-3);     // 发丝线 / 描边
 $shell: var(--mx-shell);         // 卡片外壳
+$shell-hover: var(--mx-shell-hover); // 卡片悬浮面
+$line-strong: var(--mx-line-strong);  // 强调描边 / 分隔
+$page-x: var(--mx-page-x);       // 页面标准左右留白
+$section-y: var(--mx-section-y); // 区块标准纵向间距
+$grid-gap: var(--mx-grid-gap);   // 卡片网格标准间距
 $ink: var(--mx-ink);             // 正文（彩色靛蓝，深色切换为浅靛蓝）
 $ink-2: var(--mx-ink-2);
 $ink-3: var(--mx-ink-3);
