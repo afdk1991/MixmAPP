@@ -142,9 +142,9 @@ jobs:
           test -n "$AAB" || { echo "::error::未找到 release AAB，无法做签名校验"; exit 1; }
           ENTRIES=$(unzip -Z1 "$AAB")
           echo "$ENTRIES" | grep -qE '^META-INF/[^/]+\.(SF|RSA)$' || { echo "::error::AAB 缺少签名块（META-INF/*.SF / *.RSA）"; exit 1; }
-          VERIFY=$(jarsigner -verify "$AAB" 2>&1)
-          echo "$VERIFY" | head -5
-          echo "$VERIFY" | grep -qiE 'verified|已验证' || { echo "::error::AAB 签名校验失败"; exit 1; }
+          jarsigner -verify "$AAB" > /tmp/aab-verify.log 2>&1 || true
+          head -5 /tmp/aab-verify.log
+          grep -qiE 'jar verified|verified|已验证' /tmp/aab-verify.log || { echo "::error::AAB 签名校验失败"; exit 1; }
           echo "AAB signature OK: $AAB"
 
       - name: Upload AAB
