@@ -30,6 +30,12 @@ $amber-soft: var(--mx-amber-soft);       // 琥珀提示软底（缺货 / 待办
 $signal-soft: var(--mx-signal-soft);     // 信号错误描边（表单错误行）
 $brand-wash: var(--mx-brand-wash);        // 品牌色轻 wash（深场光斑远端）
 $brand-wash-strong: var(--mx-brand-wash-strong); // 品牌色强 wash（深场光斑近端）
+$brand-ghost: var(--mx-brand-ghost);       // 品牌色低透底纹 / 渐变远端
+$brand-glow: var(--mx-brand-glow);       // 品牌色悬浮投影
+$on-deep-ghost: var(--mx-on-deep-ghost); // 深场低透白衬底
+$on-deep-line-soft: var(--mx-on-deep-line); // 深场发丝线 / 低透白描边
+$deep-scrim: var(--mx-deep-scrim);        // 深场图片遮罩
+$sale-soft: var(--mx-sale-soft);          // 促销 / 折扣软底
 $scrim: var(--mx-scrim);                  // 模态 / 抽屉遮罩
 $scrim-shadow: var(--mx-scrim-shadow);    // 抽屉 / 浮层侧投影黑
 $fav: var(--mx-fav);                      // 收藏激活红（仅此一处语义使用）
@@ -77,6 +83,7 @@ $on-deep-3: var(--mx-on-deep-3);                        // 深场说明 / 禁用
 $on-deep-line: var(--mx-on-deep-line);                  // 深场发丝线
 $on-deep-soft: var(--mx-on-deep-soft);                  // 深场低透明白（chip 底 / 分隔）
 $brand-on-deep: var(--mx-brand-on-deep);                // 深场上的品牌青（提亮保证对比）
+$brand-on-deep-soft: var(--mx-brand-on-deep-soft);      // 深场品牌青低透光带
 $amber-on-deep: var(--mx-amber-on-deep);                // 深场上的提醒色
 
 /* ---------- 圆角：三档，收敛 pill 滥用 ---------- */

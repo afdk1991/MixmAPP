@@ -65,6 +65,7 @@
   --mx-on-deep-3: rgba(244, 244, 241, 0.46);
   --mx-on-deep-line: rgba(244, 244, 241, 0.18);
   --mx-brand-on-deep: #8fe9dd;
+  --mx-brand-on-deep-soft: rgba(143, 233, 221, 0.1);
   --mx-amber-on-deep: #e0a963;
   --mx-on-deep-soft: rgba(244, 244, 241, 0.08);
 
@@ -77,6 +78,11 @@
   --mx-signal-soft: rgba(179, 55, 42, 0.28);
   --mx-brand-wash: rgba(15, 157, 143, 0.1);
   --mx-brand-wash-strong: rgba(15, 157, 143, 0.26);
+  --mx-brand-ghost: rgba(15, 157, 143, 0.16);
+  --mx-brand-glow: rgba(10, 110, 100, 0.32);
+  --mx-on-deep-ghost: rgba(244, 244, 241, 0.06);
+  --mx-deep-scrim: rgba(11, 15, 14, 0.32);
+  --mx-sale-soft: rgba(230, 126, 34, 0.14);
   --mx-scrim: rgba(0, 0, 0, 0.55);
   --mx-scrim-shadow: rgba(0, 0, 0, 0.35);
   /* 收藏激活红：浅档加深后对 paper / paper-2 / shell 均 ≥4.5:1 */
@@ -138,6 +144,7 @@
   --mx-on-deep-3: rgba(244, 244, 241, 0.46);
   --mx-on-deep-line: rgba(244, 244, 241, 0.18);
   --mx-brand-on-deep: #8fe9dd;
+  --mx-brand-on-deep-soft: rgba(143, 233, 221, 0.1);
   --mx-amber-on-deep: #e0a963;
 
   --mx-solid: #eceee9;
@@ -150,6 +157,11 @@
   --mx-signal-soft: rgba(226, 105, 92, 0.3);
   --mx-brand-wash: rgba(15, 157, 143, 0.16);
   --mx-brand-wash-strong: rgba(15, 157, 143, 0.3);
+  --mx-brand-ghost: rgba(111, 227, 212, 0.14);
+  --mx-brand-glow: rgba(111, 227, 212, 0.22);
+  --mx-on-deep-ghost: rgba(244, 244, 241, 0.08);
+  --mx-deep-scrim: rgba(8, 11, 10, 0.42);
+  --mx-sale-soft: rgba(230, 126, 34, 0.18);
   --mx-scrim: rgba(0, 0, 0, 0.62);
   --mx-scrim-shadow: rgba(0, 0, 0, 0.45);
   --mx-fav: #ff7a9c;
@@ -385,7 +397,7 @@ html body textarea::placeholder {
 
 .rule--dark {
   height: 1rpx;
-  background: rgba(244, 244, 241, 0.14);
+  background: $on-deep-soft;
 }
 
 /* ---------- 外壳 ---------- */
@@ -401,6 +413,154 @@ html body textarea::placeholder {
 
 .sheet--pad {
   padding: $sp-4;
+}
+
+/* ---------- 共享表面原语 ----------
+ * 页面新结构优先复用这一组；局部样式只补排版与间距，不再各写一套卡片/行项。 */
+.mx-card {
+  box-sizing: border-box;
+  background: $shell;
+  border: 1rpx solid $paper-3;
+  border-radius: $r-card;
+  box-shadow: $shadow-card;
+}
+
+.mx-card--pad {
+  padding: $sp-4;
+}
+
+.mx-card--flat {
+  border: 0;
+  box-shadow: none;
+}
+
+.mx-card--deep {
+  background: $deep;
+  border: 1rpx solid $on-deep-line;
+  box-shadow: $shadow-lift;
+  color: $on-deep;
+}
+
+.mx-section {
+  margin-top: $sp-5;
+}
+
+.mx-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $sp-3;
+  margin-bottom: $sp-3;
+}
+
+.mx-section-head__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.mx-section-count {
+  flex-shrink: 0;
+  font-family: $font-mono;
+  font-size: $fs-micro;
+  line-height: 1.4;
+  letter-spacing: $ls-label;
+  color: $ink-3;
+}
+
+.mx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  min-height: 56rpx;
+  padding: 0 18rpx;
+  box-sizing: border-box;
+  border: 1rpx solid $paper-3;
+  border-radius: $r-control;
+  background: $shell;
+  font-family: $font-mono;
+  font-size: $fs-micro;
+  line-height: 1.2;
+  color: $ink-2;
+}
+
+.mx-chip--on {
+  background: $brand-soft;
+  border-color: transparent;
+  color: $brand-deep;
+}
+
+.mx-row {
+  display: flex;
+  align-items: center;
+  gap: $sp-3;
+  padding: $sp-3 0;
+}
+
+.mx-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.mx-row__title {
+  font-family: $font-body;
+  font-size: $fs-body;
+  font-weight: 600;
+  line-height: 1.35;
+  color: $ink;
+}
+
+.mx-row__meta {
+  font-family: $font-body;
+  font-size: $fs-micro;
+  line-height: 1.5;
+  color: $ink-3;
+}
+
+.mx-row__action {
+  flex-shrink: 0;
+  font-family: $font-mono;
+  font-size: $fs-micro;
+  letter-spacing: 1rpx;
+  color: $brand-deep;
+}
+
+.mx-stat {
+  box-sizing: border-box;
+  padding: $sp-3;
+  background: $shell;
+  border: 1rpx solid $paper-3;
+  border-radius: $r-card;
+  box-shadow: $shadow-card;
+}
+
+.mx-stat__label {
+  font-family: $font-mono;
+  font-size: $fs-micro;
+  line-height: 1.4;
+  letter-spacing: $ls-label;
+  color: $ink-3;
+}
+
+.mx-stat__value {
+  display: block;
+  margin-top: 8rpx;
+  font-family: $font-display;
+  font-size: $fs-h3;
+  font-weight: 800;
+  line-height: 1.2;
+  color: $ink;
+}
+
+.mx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-2;
 }
 
 .page-head {
@@ -555,9 +715,9 @@ html body textarea::placeholder {
 }
 
 .tag--dark {
-  background: rgba(244, 244, 241, 0.08);
-  border-color: rgba(244, 244, 241, 0.18);
-  color: rgba(244, 244, 241, 0.86);
+  background: $on-deep-soft;
+  border-color: $on-deep-line;
+  color: $on-deep-2;
 }
 
 .stamp {
@@ -650,7 +810,9 @@ html body textarea::placeholder {
 /* ---------- 桌面 / 平板：版心收在 750px，避免 H5 被拉成通栏 ---------- */
 /* --shell-w 由页面自定义（如 .page--wide），固定在子组件里也能继承到 */
 @media (min-width: 768px) {
-  .page {
+  .page,
+  .halo > .page,
+  .halo > .rs {
     max-width: var(--shell-w, 750px);
     margin-left: auto;
     margin-right: auto;

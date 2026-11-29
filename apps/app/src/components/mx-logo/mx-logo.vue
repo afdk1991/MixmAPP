@@ -43,7 +43,7 @@ withDefaults(
   align-items: center;
   justify-content: center;
   border: 1rpx solid $paper-3;
-  background: #fff;
+  background: $shell;
 }
 
 .mx-logo-mono {
@@ -128,11 +128,11 @@ withDefaults(
 /* ---------- 深底：胶囊仍为白底黑字（参考图口径），仅副标反白 ---------- */
 .mx-logo--light {
   .mx-logo-mark {
-    border-color: rgba(17, 17, 17, 0.07);
+    border-color: $on-deep-line;
   }
 
   .mx-logo-sub {
-    color: rgba(244, 244, 241, 0.5);
+    color: $on-deep-3;
   }
 }
 </style>

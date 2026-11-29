@@ -548,7 +548,7 @@ onShow(() => {
 }
 
 .folder--on .folder-flag {
-  background: rgba(244, 244, 241, 0.22);
+  background: $on-deep-soft;
 }
 
 .folder-flag-text {

@@ -1305,7 +1305,7 @@ function onShellRefresh(): void {
   padding: $sp-3 8rpx $sp-2;
   background: $shell;
   border: 0;
-  border-radius: 28rpx;
+  border-radius: $r-card;
   box-shadow: $shadow-card;
 }
 
@@ -1315,7 +1315,7 @@ function onShellRefresh(): void {
   justify-content: center;
   width: 72rpx;
   height: 72rpx;
-  border-radius: 22rpx;
+  border-radius: $r-sm;
   background: $paper-2;
 }
 
@@ -1343,7 +1343,7 @@ function onShellRefresh(): void {
   padding: $sp-4;
   background: linear-gradient(112deg, $deep 0%, $deep-3 100%);
   border: 0;
-  border-radius: 32rpx;
+  border-radius: $r-shell;
   box-shadow: $shadow-lift;
 }
 
@@ -1717,7 +1717,7 @@ function onShellRefresh(): void {
   padding: 20rpx;
   background: $shell;
   border: 0;
-  border-radius: 22rpx;
+  border-radius: $r-sm;
   box-shadow: $shadow-card;
 }
 
@@ -1876,7 +1876,7 @@ function onShellRefresh(): void {
   overflow: hidden;
   background: $shell;
   border: 0;
-  border-radius: 28rpx;
+  border-radius: $r-card;
   box-shadow: $shadow-card;
 }
 

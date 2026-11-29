@@ -561,7 +561,7 @@ onLoad(() => {
   box-sizing: border-box;
   padding: $sp-5 $sp-4 $sp-4;
   background:
-    radial-gradient(120% 90% at 88% -14%, $brand-wash-strong, rgba(15, 157, 143, 0) 58%),
+    radial-gradient(120% 90% at 88% -14%, $brand-wash-strong, transparent 58%),
     linear-gradient(158deg, $deep 0%, $deep-2 62%, $deep-3 120%);
   border-bottom: 1rpx solid $on-deep-line;
 }
@@ -642,7 +642,7 @@ onLoad(() => {
   box-sizing: border-box;
   padding: $sp-3;
   background: $shell;
-  border-radius: 20rpx;
+  border-radius: $r-sm;
   box-shadow: $shadow-card;
 }
 

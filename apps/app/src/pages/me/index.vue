@@ -932,8 +932,8 @@ onShow(() => {
   overflow: hidden;
   padding: $sp-4;
   background:
-    radial-gradient(130% 100% at 92% -16%, rgba(15, 157, 143, 0.3), rgba(15, 157, 143, 0) 56%),
-    radial-gradient(90% 80% at 0% 110%, rgba(244, 244, 241, 0.05), rgba(244, 244, 241, 0) 60%),
+    radial-gradient(130% 100% at 92% -16%, $brand-wash-strong, transparent 56%),
+    radial-gradient(90% 80% at 0% 110%, $on-deep-ghost, transparent 60%),
     linear-gradient(152deg, $deep 0%, $deep-2 58%, $deep-3 128%);
   border: 1rpx solid $on-deep-line;
   border-radius: $r-shell $r-shell 0 0;
@@ -945,7 +945,7 @@ onShow(() => {
   left: 0;
   width: 30%;
   height: 180%;
-  background: linear-gradient(90deg, rgba(143, 233, 221, 0), rgba(143, 233, 221, 0.1), rgba(143, 233, 221, 0));
+  background: linear-gradient(90deg, transparent, $brand-on-deep-soft, transparent);
   animation: foil 9s ease-in-out 1s infinite;
   pointer-events: none;
 }
@@ -1339,7 +1339,7 @@ onShow(() => {
   height: 56rpx;
   margin-bottom: 6rpx;
   background: $brand-soft;
-  border-radius: 18rpx;
+  border-radius: $r-control;
 }
 
 .tile-label {

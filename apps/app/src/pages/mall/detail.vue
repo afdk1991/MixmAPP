@@ -517,7 +517,7 @@ const heroStyle = computed(() => {
       backgroundImage: `url("${art}")`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
-      backgroundColor: tint || '#0f9d8f',
+      backgroundColor: tint || 'var(--mx-brand)',
     };
   }
   return tint ? { background: tint } : {};
@@ -982,7 +982,7 @@ onLoad((options) => {
   position: relative;
   height: 440rpx;
   background:
-    radial-gradient(120% 120% at 18% 0%, rgba(15, 157, 143, 0.3), rgba(15, 157, 143, 0) 58%),
+    radial-gradient(120% 120% at 18% 0%, $brand-wash-strong, transparent 58%),
     linear-gradient(160deg, $deep 0%, $deep-2 100%);
   display: flex;
   align-items: center;
@@ -1006,7 +1006,7 @@ onLoad((options) => {
   right: 0;
   top: 0;
   bottom: 0;
-  background: linear-gradient(160deg, rgba(244, 244, 241, 0.02) 10%, $on-deep-soft 100%);
+  background: linear-gradient(160deg, $on-deep-ghost 10%, $on-deep-soft 100%);
 }
 
 .hero-ring {
@@ -1035,7 +1035,7 @@ onLoad((options) => {
   padding: 6rpx 14rpx;
   border: 1rpx solid $on-deep-line;
   border-radius: $r-xs;
-  background: rgba(11, 15, 14, 0.32);
+  background: $deep-scrim;
 }
 
 /* 无实物图时用自有线性图标居中，替代首字，避免大字号汉字被当成品牌字 */
@@ -1646,7 +1646,7 @@ onLoad((options) => {
 }
 
 .price-off--sale {
-  background: rgba(230, 126, 34, 0.14);
+  background: $sale-soft;
   color: $amber;
 }
 

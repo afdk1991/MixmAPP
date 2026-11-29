@@ -862,7 +862,7 @@ function tintOf(product: MallProductDto): Record<string, string> {
       backgroundImage: `url("${art}")`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
-      backgroundColor: tint || '#0f9d8f',
+      backgroundColor: tint || 'var(--mx-brand)',
     };
   }
   return tint ? { background: tint } : {};
@@ -1491,7 +1491,7 @@ function onShellRefresh(): void {
   margin-bottom: $sp-4;
   background: $shell;
   border: 0;
-  border-radius: 28rpx;
+  border-radius: $r-card;
   overflow: hidden;
   box-shadow: $shadow-card;
   transition: transform 0.16s ease;

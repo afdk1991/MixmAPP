@@ -236,7 +236,7 @@ function onShellRefresh(): void {
 .rs-hero {
   padding: $sp-4 $sp-4 $sp-4;
   background:
-    radial-gradient(80% 120% at 94% 0%, rgba(15, 157, 143, 0.1), rgba(15, 157, 143, 0) 56%),
+    radial-gradient(80% 120% at 94% 0%, $brand-wash, transparent 56%),
     $paper;
 }
 

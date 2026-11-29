@@ -4,18 +4,18 @@
 
     <view class="head">
       <text class="eyebrow">ASSISTANT</text>
-      <text class="sub mono">{{ aiState === 'disabled' ? 'DISABLED' : aiState === 'dev' ? 'DEV ECHO' : 'LIVE AI' }}</text>
+      <text class="sub mono">{{ assistantStateLabel }}</text>
     </view>
 
-    <view v-if="aiState === 'dev'" class="demo-note">
+    <view v-if="aiLive && aiState === 'dev'" class="demo-note">
       <text class="demo-note-text">开发态回显：配置 AI_PROVIDER / AI_API_KEY 后自动切换真实模型。</text>
     </view>
 
-    <view v-if="aiState === 'disabled'" class="demo-note demo-note--off">
+    <view v-if="!aiLive" class="demo-note demo-note--off">
       <text class="demo-note-text">AI 服务未在当前环境开通；配置 AI_PROVIDER / AI_API_KEY 后再使用对话。</text>
     </view>
 
-    <view v-if="aiState !== 'disabled'" class="stream">
+    <view v-if="aiLive" class="stream">
       <view v-for="(line, i) in lines" :key="i" class="bubble-wrap" :class="`bubble-wrap--${line.role}`">
         <view class="bubble" :class="`bubble--${line.role}`">
           <text class="bubble-text">{{ line.content }}</text>
@@ -30,7 +30,7 @@
 
     <text v-if="error" class="mx-field-error">{{ error }}</text>
 
-    <view v-if="aiState !== 'disabled'" class="composer">
+    <view v-if="aiLive" class="composer">
       <input
         class="composer-input"
         type="text"
@@ -54,12 +54,38 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { integrationsApi, ApiError, providerState } from '../../api/client';
+import { computed, ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
+import {
+  ApiError,
+  applyMetaThirdParty,
+  integrationsApi,
+  metaApi,
+  providerLive,
+  providerState,
+} from '../../api/client';
 
 type ChatLine = { role: 'user' | 'assistant'; content: string };
 
-const aiState = providerState('ai');
+const aiState = ref(providerState('ai'));
+const aiLive = ref(providerLive('ai'));
+const assistantStateLabel = computed(() => {
+  if (!aiLive.value) return 'DISABLED';
+  return aiState.value === 'dev' ? 'DEV ECHO' : 'LIVE AI';
+});
+
+async function loadMeta(): Promise<void> {
+  try {
+    const meta = await metaApi.get();
+    applyMetaThirdParty(meta);
+    aiState.value = providerState('ai');
+    aiLive.value = providerLive('ai');
+  } catch {
+    // 元信息未读取到保持保守关闭，不把未开通能力误判为可对话。
+  }
+}
+
+onLoad(() => void loadMeta());
 
 const lines = ref<ChatLine[]>([
   { role: 'assistant', content: '你好，我是 MixmAPP 智能助手。输入问题开始对话。' },

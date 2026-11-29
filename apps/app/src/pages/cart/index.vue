@@ -1239,7 +1239,7 @@ onShow(() => {
   position: relative;
   width: 148rpx;
   height: 148rpx;
-  border-radius: 20rpx;
+  border-radius: $r-sm;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1731,7 +1731,7 @@ onShow(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 12rpx 28rpx -16rpx rgba(10, 122, 112, 0.55);
+  box-shadow: 0 12rpx 28rpx -16rpx $brand-glow;
 }
 
 .bar-btn--busy,
