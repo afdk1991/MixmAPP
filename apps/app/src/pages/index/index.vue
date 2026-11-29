@@ -46,7 +46,7 @@
             <view class="btn btn--deep btn--sm" hover-class="is-press" @tap="go(ROUTES.mall)">
               浏览商城
             </view>
-            <view class="btn btn--ghost btn--sm" hover-class="is-press" @tap="go(ROUTES.assistant)">
+            <view v-if="aiLive" class="btn btn--ghost btn--sm" hover-class="is-press" @tap="go(ROUTES.assistant)">
               找助手
             </view>
           </view>
@@ -479,7 +479,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { onLoad, onPageScroll, onReachBottom, onShow } from '@dcloudio/uni-app';
-import { metaApi, mallApi, homeApi, productCover, coverTint, ApiError, applyMetaFlags, applyMetaThirdParty } from '../../api/client';
+import { metaApi, mallApi, homeApi, productCover, coverTint, ApiError, applyMetaFlags, applyMetaThirdParty, providerLive } from '../../api/client';
 import { session } from '../../stores/session';
 import { cartBadgeText, refreshCartBadge, syncCartBadge } from '../../stores/cart-badge';
 import { APP_VERSION } from '../../version';
@@ -521,6 +521,8 @@ const releaseLabel = computed(() =>
 
 const online = ref(false);
 const error = ref('');
+/** AI 未开通或 meta 未读到时隐藏首屏助手入口，避免把不可用能力露出。 */
+const aiLive = ref(false);
 
 /**
  * 端状态是首页静态事实，不是接口数据：只有 H5 与 Android 有可运行产物，
@@ -964,6 +966,7 @@ async function loadMeta(): Promise<void> {
     const meta = await metaApi.get();
     applyMetaFlags(meta);
     applyMetaThirdParty(meta);
+    aiLive.value = providerLive('ai');
     online.value = true;
   } catch (e) {
     online.value = false;

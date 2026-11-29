@@ -477,7 +477,20 @@ import { onShow } from '@dcloudio/uni-app';
 import type { OAuthProviderId } from '@mixmapp/contracts';
 import { session, logout, refreshProfile, applySession } from '../../stores/session';
 import { cartBadgeText, clearCartBadge, refreshCartBadge } from '../../stores/cart-badge';
-import { meApi, mallApi, authApi, ApiError, providerLive, readAdminToken, uploadImageBlob, mediaUrl, deviceApi, type DeviceContextDto } from '../../api/client';
+import {
+  meApi,
+  mallApi,
+  authApi,
+  ApiError,
+  applyMetaThirdParty,
+  metaApi,
+  providerLive,
+  readAdminToken,
+  uploadImageBlob,
+  mediaUrl,
+  deviceApi,
+  type DeviceContextDto,
+} from '../../api/client';
 import { getDeviceSnapshot, networkTypeLabel, type DeviceSnapshot } from '../../device';
 import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
@@ -509,8 +522,18 @@ function chooseTheme(next: ThemePref): void {
   themePref.value = next;
 }
 
-/** AI 能力真实装配或存在安全回退时展示助手入口；off/disabled 时隐藏。 */
-const aiLive = computed(() => providerLive('ai'));
+/** AI 能力真实装配或存在安全回退时展示助手入口；off/disabled 或 meta 未读到时隐藏。 */
+const aiLive = ref(false);
+
+async function loadMeta(): Promise<void> {
+  try {
+    const meta = await metaApi.get();
+    applyMetaThirdParty(meta);
+    aiLive.value = providerLive('ai');
+  } catch {
+    aiLive.value = false;
+  }
+}
 
 /** 已配置过后台令牌才在通行证页露出后台入口；未配置时走关于页隐藏手势进入。 */
 const adminVisible = computed(() => Boolean(readAdminToken()));
@@ -895,6 +918,7 @@ async function doLogout(): Promise<void> {
 }
 
 onShow(() => {
+  void loadMeta();
   void refreshCartBadge();
   if (session.user) {
     void refreshProfile()
