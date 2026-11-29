@@ -312,6 +312,14 @@
 - **首页 DOM**：线上 `https://www.mixm.top/` 注入 API 基址 `https://api.mixm.top/mixmapp/api/v1`、媒体基址 `https://img.mixm.top`；触底后 40 张商品卡、9 个分类节点、6 个推荐分类、45 张图片、0 张破图；首页「全部商品」与列表标题均为 **18,094**。
 - **路由冒烟**：18 个注册路由均有正文渲染，空页 0、破图 0；收藏 / 购物车 / 订单未登录时按设计跳转登录页。
 - **结算链路**：购物车提交已接通 `POST /mall/orders`，只提交选中的 A 态可结算行，携带收货信息、地址簿 ID、配送方式 / 时段、备注与 `fromCart`；结算会话保留幂等键，弱网重试或连点由服务端回放首单。成功后刷新购物车并跳转订单详情，失效行随 `skippedLines` 提示保留在车中；后端单测覆盖落库、扣库存、幂等重放、库存回滚与失效行拆分。本轮未使用真实账号在生产库重复下单。
+
+### 4.5 AI 生产禁用收口与部署后复测（main `84c3bff`）
+
+- **代码收口**：生产环境 `AI_PROVIDER=dev` 或缺少 `AI_API_KEY` 时，`DisabledAiProvider` 明确抛 `PROVIDER_DISABLED`，不再返回可被误当成模型回答的开发态回显；能力快照下发 `ai=disabled`，前端隐藏助手入口，直接进入助手页展示未开通说明并禁用输入框。本地开发仍保留 `DevAi` 回显联调通道。
+- **本地门禁**：`pnpm lint` ✓；`pnpm typecheck` ✓；`pnpm --filter @mixmapp/api test` ✓（29 文件通过 / 1 跳过，**254 passed / 9 skipped**，PG 集成测试无库跳过）；`pnpm build:api` ✓；`pnpm build:h5` ✓；`verify-jamstack.mjs` ✓ **35 通过 / 0 失败**；`provider-readiness.mjs` ✓ 阻断项 0。
+- **工作流**：`ci` `46260006625`、`deploy` `46260006819`、`Android` `46260006617` 均为 `success`；本地 `main` 与 `origin/main` 对齐在 `84c3bff`。
+- **生产复测**：`https://www.mixm.top/` 200；`/healthz` 200；`/meta` 返回 `0.0.2 / production / demoMode=false / ai=disabled`；公开商品摘要 **18,094**；8 个一级分类合计 **18,094**；演示种子 `mix-p-1001`、`mix-p-1006` 详情仍为 **404**；样例媒体图 200 / `image/jpeg`。
+- **前端冒烟**：首页探针 40 张商品卡、9 个分类节点、6 个推荐分类、45 张图片、0 张破图；18 个注册路由均有正文渲染，空页 0、破图 0。旧域 `www.mix.top` 仍返回 `/lander` 停放跳转页，与主域 `mixm.top` 不是同一解析状态。
 - **残留口径**：短信 / 支付 / 地图 / 推送 / AI 真实链路仍缺生产凭据，保持 dev/console 回退或 `PROVIDER_DISABLED`，未伪造成功。CI 签名 Secrets 仍未成功写入远程，Android 本轮只产出 debug APK；本地 keystore 仅用于本机已签 AAB 验证，不代表 CI release 产物已发布。`www.mix.top` 仍为停放跳转 `/lander`，与主域 `mixm.top` 不是同一解析状态；本轮未改 DNS，是否废弃需域名管理员确认。
 
 ---
