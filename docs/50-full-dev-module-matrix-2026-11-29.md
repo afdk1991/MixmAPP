@@ -370,6 +370,13 @@
   - **OAuth**：各社交渠道 client ID / secret 未配置，`/meta` 中对应渠道保持 `off`。
 - **合规保留**：未再抓取或读取 `hznzcn.com` 源站（含镜像与图床），已入库商品保留不动；缺凭据链路不伪造成功，也不把 debug APK 视为正式 release 包。
 
+### 4.10 GitHub / Gitee 镜像对齐与 GitLab 阻断边界（main `60a6ae1`）
+
+- **本地与 GitHub 主仓**：工作树干净，本地 `main`、`origin/main` 对齐在 `60a6ae10ce8a4e64bea4d9cb430c9c372f880d5e`；标签 `v0.0.1`、`v0.0.2` 已在 GitHub。最新 CI `46288986063` ✓、deploy `46288986059` ✓；生产首页 200，`/meta` 为 `0.0.2 / production / demoMode=false / ai=disabled / sms=console / map=dev / push=dev`，公开商品 `total=18094`，一级分类 8 个。
+- **Gitee 镜像已对齐**：已配置 `gitee` remote `https://gitee.com/mallwm_admin/mim.git`。旧仓历史为改写前历史，与当前 `main` 无共同祖先；本轮按镜像口径以 `--force-with-lease` 将 `main` 更新到 `60a6ae1`，并补推 `v0.0.1`、`v0.0.2`。远端 `version.json` 读取为 `0.0.2`，与本地基线一致。Gitee Go 门禁段可随 push 触发；发布段若要推 Cloudflare Pages，仍需在 Gitee 流水线配置 `MIXMAPP_API_BASE`、`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`CF_PAGES_PROJECT`；生产主站仍以腾讯云 `deploy.yml` 为准。
+- **GitLab 镜像未接通**：本机无 GitLab Git remote、无推送令牌、无 `glab` / `gitlab` CLI，当前运行时也没有可调用的 GitLab MCP 工具。仓内 `services/api/config/oauth-providers.json` 中的 `gitlab` 只是网站 OAuth 登录适配，不是源码镜像仓库。接线前需提供 GitLab 实例地址、namespace / 项目路径与具备 write 权限的授权令牌。
+- **保留边界**：GitHub Pages 仍为手动 `workflow_dispatch`；支付、短信、地图、推送、AI、OAuth 真实联调仍缺生产凭据；Android release AAB 为现有自签名 keystore 签出的 CI 产物，不等同商店审核通过。
+
 ---
 
 ## 5. 统一功能结构与扩展方案
