@@ -246,6 +246,7 @@ function currentPath(): string {
 function resolveCurrentRoute(): { path: string; search: URLSearchParams } {
   const raw = currentPath().replace(/\/+$/, '');
   const search = currentSearch();
+  if (raw === '' || raw === ROUTES.home) return { path: ROUTES.home, search };
   if (raw === '/mall') return { path: ROUTES.mall, search };
   const category = /^\/mall\/category\/([^/]+)$/.exec(raw);
   if (category && category[1]) {
