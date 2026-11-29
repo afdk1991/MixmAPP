@@ -2,7 +2,19 @@
   <view class="halo mx-ime-pad">
     <mx-bar title="研究助手" />
 
-    <mx-pull-refresh :refreshing="shellRefreshing" :scroll-top="pageScrollTop" @refresh="onShellRefresh">
+    <mx-state
+      v-if="!aiLive"
+      variant="empty"
+      title="研究助手未开通"
+      text="AI 服务未在当前环境开通；配置 AI_PROVIDER / AI_API_KEY 后再使用深度研究。"
+    />
+
+    <mx-pull-refresh
+      v-else
+      :refreshing="shellRefreshing"
+      :scroll-top="pageScrollTop"
+      @refresh="onShellRefresh"
+    >
     <view class="rs">
       <!-- ---------- 提问区 ---------- -->
       <view class="rs-hero">
@@ -134,6 +146,7 @@ import { goTo } from '../../navigation';
 import MxBar from '../../components/mx-bar/mx-bar.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxPullRefresh from '../../components/mx-pull-refresh/mx-pull-refresh.vue';
+import { applyMetaThirdParty, metaApi, providerLive } from '../../api/client';
 import { researchApi, researchRelativeTime, type ResearchTask } from '../../api/research';
 
 const samples = [
@@ -143,6 +156,7 @@ const samples = [
   '不锈钢 304 与 316 的耐蚀性差异',
 ];
 
+const aiLive = ref(providerLive('ai'));
 const query = ref('');
 const history = ref<ResearchTask[]>([]);
 const loading = ref(false);
@@ -153,7 +167,19 @@ function relativeTime(iso: string): string {
   return researchRelativeTime(iso);
 }
 
+async function loadMeta(): Promise<void> {
+  try {
+    const meta = await metaApi.get();
+    applyMetaThirdParty(meta);
+    aiLive.value = providerLive('ai');
+  } catch {
+    // 元信息未读到时保持保守关闭，不把未开通能力展示成可研究。
+    aiLive.value = false;
+  }
+}
+
 async function loadHistory(): Promise<void> {
+  if (!aiLive.value) return;
   loading.value = true;
   error.value = '';
   try {
@@ -184,7 +210,7 @@ function useSample(text: string): void {
 
 async function startResearch(): Promise<void> {
   const q = query.value.trim();
-  if (!q || starting.value) return;
+  if (!aiLive.value || !q || starting.value) return;
   starting.value = true;
   try {
     const task = await researchApi.createResearch(q);
@@ -200,7 +226,10 @@ function openTask(task: ResearchTask): void {
 }
 
 onLoad(() => {
-  void loadHistory();
+  void (async () => {
+    await loadMeta();
+    await loadHistory();
+  })();
 });
 
 /** 页面滚动距离：交给壳层下拉刷新判断是否在顶部（跨端不取 document） */

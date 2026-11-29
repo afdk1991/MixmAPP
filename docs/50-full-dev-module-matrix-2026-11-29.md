@@ -332,6 +332,14 @@
 - **生产复测**：CI `46271847963` ✓、deploy `46271848036` ✓、Android `46271847908` ✓。线上 `healthz=ok`、`version=0.0.2`、`env=production`、`mall.demoMode=false`、`thirdParty.ai=disabled`；公开目录 `total=18094`、一级分类 8 个；样例媒体 200 / `image/jpeg`；演示种子 `mix-p-1001` 公开详情 404。浏览器复核首页、商城、通行证、助手深链接：首页与通行证不露出 AI 入口，助手页显示 `DISABLED` 且无输入框；`/manifest.webmanifest` 返回 `application/manifest+json`，SW 注册作用域为站点根。匿名访客看到的购物车 / 收藏 401 属于未登录鉴权态，不是前端崩溃。
 - **未完成项**：研究前端数据层仍是本地 mock 工厂 / 占位报告；支付、短信、地图、推送、AI、OAuth 真实联调仍缺生产凭据；Android release AAB 签名 Secrets 未在远程就位；SSG 仅 Top 500 商品，旧域与站点基址口径待域名管理员确认。
 
+### 4.7 研究能力保守隐藏与 SEO 收口（本地门禁已过，待部署复测）
+
+- **状态口径**：研究助手与智能助手同属 AI 能力域。`ai=off/disabled` 或 `/meta` 读取失败时，研究列表、研究详情均显示未开通空态，隐藏提问框、示例问题、历史记录与报告正文；`dev/on` 等可演示状态下才继续由本地 mock 工厂承接 UI。
+- **假报告收口**：未知研究记录 ID 不再生成“深度研究示例”兜底报告，`getResearch` 返回 `null` 后走既有空态；避免把不存在的任务渲染成已完成、带来源数的伪报告。
+- **SEO 口径**：研究列表、研究详情、智能助手路由标记 `noindex`；这些页面要么是演示数据，要么在生产环境处于关闭态，不进入公开收录候选。
+- **本地门禁**：`pnpm lint` ✓；`pnpm typecheck` ✓；`pnpm --filter @mixmapp/api test` ✓（**254 passed / 9 skipped**，PG 集成测试无库跳过）；`pnpm build:api` ✓；`pnpm build:h5` ✓；`verify-jamstack.mjs` ✓ **35 通过 / 0 失败**；`provider-readiness.mjs` ✓ 阻断项 0。本地 127.0.0.1 预览在 meta 不可达时，研究列表与详情均显示“研究助手未开通”，未渲染提问框或 mock 报告。
+- **未完成项**：真实 `/ai/research` 端点、检索来源与报告持久化仍待 AI 凭据和后端契约落地；本回合未把 mock 数据描述为真实研究结果。
+
 ---
 
 ## 5. 统一功能结构与扩展方案
@@ -350,7 +358,7 @@ tabBar（4 项，switchTab，不可带参，navigation.ts:8-13）
 ├── 订单 orders / 收藏 favorites
 ├── 登录 login / 注册 register
 ├── 关于 about / 隐私 legalPrivacy / 注销 accountDelete / 本机数据 localData
-├── 研究 research / researchDetail（demo mock）
+├── 研究 research / researchDetail（AI 未开通时隐藏；可演示环境下为本地 mock）
 └── 助手 assistant（条件渲染，AI 通道回退态）
 
 深藏后台
@@ -473,7 +481,7 @@ api 模块 / 适配器（services/api/src/modules/*, adapters/*）
 | --- | --- | --- |
 | R1 | 评论链路在途、无测试、未验收 | **已收口**：`comments.test.ts` 6 例通过；全量 `pnpm test` 249 passed / 9 skipped；typecheck / lint / build:api / build:h5 全绿（`.tmp/qa-2026-11-29/summary.json`） |
 | R2 | verify 脚本 SQL 路径 `0002_comments.sql` 与实际 `0025` 不一致 | **已收口**：门禁脚本路径对齐 `0025_comments.sql`；评论 SQL 校验 ✓ |
-| R3 | 助手状态口径（路由存在但 dev 回显，研究报告才是纯 mock） | **口径已在 §2.6 固化**：助手 = `/ai/chat` 路由在、AI 缺 Key 走 `DevAi` 回显；研究 = 纯前端 mock。非缺陷，待 AI 凭据齐备后重测 |
+| R3 | 助手 / 研究状态口径 | **已收口**：助手与研究均按 `/meta` 的 AI 快照条件渲染；生产 `ai=disabled/off` 或快照读取失败时隐藏对话 / 提问 / mock 报告。`dev/on` 可演示环境下，助手保留本地回显通道，研究仍由本地 mock 承接；真实 `/ai/research` 待 AI 凭据与后端契约落地 |
 | R4 | 模块 / 路由计数漂移 | **已复核**：modules 13、routes 14、SQL 迁移 25（含 comments 与 0024 富化） |
 | R6 | SSG / SEO 未进构建链路、产物未构建 | **已收口**：`release/ssg/` 509 文件；`build-h5.mjs` 末尾 SEO 兜底步骤接入；门禁 35/35 |
 | R7 | 媒体协商缺口 | **已收口**：`media.ts` WebP 协商 / Vary / immutable 三件套 ✓；Node 侧无编码器，批量 WebP 仍走离线 Python 工具 |

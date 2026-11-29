@@ -58,18 +58,18 @@ const STATIC_META: Record<string, StaticMeta> = {
   },
   [ROUTES.research]: {
     title: `研究报告 · ${SITE_NAME}`,
-    description: '按主题整理的研究内容与选品参考，支持检索与详情阅读。',
-    index: true,
+    description: '研究能力演示页；服务端 AI 未开通时不对外展示可用研究能力。',
+    index: false,
   },
   [ROUTES.researchDetail]: {
     title: `研究详情 · ${SITE_NAME}`,
-    description: '研究报告详情。',
-    index: true,
+    description: '研究报告演示详情。',
+    index: false,
   },
   [ROUTES.assistant]: {
     title: `智能助手 · ${SITE_NAME}`,
-    description: '在站内直接提问，获取商品与采购相关的辅助信息。',
-    index: true,
+    description: '站内助手能力在服务端 AI 未开通时保持关闭。',
+    index: false,
   },
   [ROUTES.login]: {
     title: `登录 · ${SITE_NAME}`,

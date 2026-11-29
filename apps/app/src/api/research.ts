@@ -3,10 +3,10 @@
  *
  * 约定：
  * - 类型全部本地定义，后端契约落地后天然兼容，无需改消费侧。
- * - MixmAPP 后端尚未实现 `/ai/research`（meta 中 `ai=dev`），故 `researchApi` 当前直接以
- *   `mock*` 工厂驱动，保证 UI/UX 在任意环境即时、完整可演示，不依赖外部密钥。
+ * - MixmAPP 后端尚未实现 `/ai/research`；仅在服务端 AI 能力处于 dev/on 等可演示状态时，
+ *   `researchApi` 才以 `mock*` 工厂驱动。生产 `ai=disabled/off` 时页面先隐藏研究入口与内容。
  *   接入真实端点时，将 `researchApi` 各方法改为调用 `client` 的 `apiRequest`
- *   （auth:false、统一错误归一），并保留 `mock*` 作为兜底，与 `mall.ts` 口径一致。
+ *   （auth:false、统一错误归一），并保留 `mock*` 作为开发兜底，与 `mall.ts` 口径一致。
  */
 
 export type ResearchStatus = 'planning' | 'researching' | 'writing' | 'done';
@@ -245,30 +245,14 @@ function mockCreateResearch(query: string): ResearchTask {
   };
 }
 
-/** 按 id 取历史（含 demo id）。 */
+/** 按 id 取历史；未知 id 不伪造兜底报告，由页面空态引导返回列表。 */
 function mockGetResearch(id: string): ResearchTask | null {
-  const found = mockResearchList().find((t) => t.id === id);
-  if (found) return found;
-  // 未知 id：兜底成一条基于「新研究」的已完成报告，避免空白页
-  const built = buildReport('深度研究示例');
-  return {
-    id,
-    query: '深度研究示例',
-    status: 'done',
-    stepIndex: built.steps.length,
-    createdAt: nowIso(1000 * 60 * 30),
-    updatedAt: nowIso(1000 * 60 * 29),
-    durationSec: 120,
-    sourcesCount: built.sources.length,
-    sections: built.sections,
-    sources: built.sources,
-    steps: built.steps,
-  };
+  return mockResearchList().find((t) => t.id === id) ?? null;
 }
 
 /* --------------------------------- 接口 --------------------------------- *
- * 当前 MixmAPP 后端尚未实现 /ai/research（meta 中 ai=dev），前端以 mock 驱动，
- * 保证 UI/UX 在任何环境即时、完整可演示。接入真实端点时，将下列方法改为调用
+ * 当前 MixmAPP 后端尚未实现 /ai/research。AI 能力未开通时页面不调用本模块；
+ * 可演示环境下由 mock 工厂驱动 UI。接入真实端点时，将下列方法改为调用
  * `client` 的 apiRequest（auth:false、统一错误归一），例如：
  *   await apiRequest<ResearchTask[]>('/ai/research', { auth: false })
  */

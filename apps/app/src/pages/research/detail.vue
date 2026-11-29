@@ -3,7 +3,14 @@
     <mx-bar title="研究报告" />
 
     <mx-state
-      v-if="loadError"
+      v-if="!aiLive"
+      variant="empty"
+      title="研究助手未开通"
+      text="AI 服务未在当前环境开通；配置 AI_PROVIDER / AI_API_KEY 后再使用深度研究。"
+    />
+
+    <mx-state
+      v-else-if="loadError"
       variant="error"
       title="研究报告没打开"
       text="网络可能不可用，请重试；记录仍在列表里。"
@@ -212,8 +219,10 @@ import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
 import MxBar from '../../components/mx-bar/mx-bar.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import { applyMetaThirdParty, metaApi, providerLive } from '../../api/client';
 import { researchApi, researchRelativeTime, type ResearchTask } from '../../api/research';
 
+const aiLive = ref(providerLive('ai'));
 const task = ref<ResearchTask | null>(null);
 const loadError = ref(false);
 const taskId = ref('');
@@ -290,7 +299,18 @@ function runSimulator(): void {
   }, 1100);
 }
 
+async function loadMeta(): Promise<void> {
+  try {
+    const meta = await metaApi.get();
+    applyMetaThirdParty(meta);
+    aiLive.value = providerLive('ai');
+  } catch {
+    aiLive.value = false;
+  }
+}
+
 async function loadTask(id: string): Promise<void> {
+  if (!aiLive.value) return;
   loadError.value = false;
   try {
     const t = await researchApi.getResearch(id);
@@ -362,10 +382,13 @@ function backToList(): void {
 }
 
 onLoad((options?: Record<string, any>) => {
-  const id = (options as { id?: string })?.id ?? '';
-  taskId.value = id;
-  if (id) void loadTask(id);
-  else task.value = null;
+  void (async () => {
+    const id = (options as { id?: string })?.id ?? '';
+    taskId.value = id;
+    await loadMeta();
+    if (id) void loadTask(id);
+    else task.value = null;
+  })();
 });
 
 onUnload(() => stopTimer());
