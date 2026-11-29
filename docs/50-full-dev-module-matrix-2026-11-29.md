@@ -322,14 +322,14 @@
 - **前端冒烟**：首页探针 40 张商品卡、9 个分类节点、6 个推荐分类、45 张图片、0 张破图；18 个注册路由均有正文渲染，空页 0、破图 0。旧域 `www.mix.top` 仍返回 `/lander` 停放跳转页，与主域 `mixm.top` 不是同一解析状态。
 - **残留口径**：短信 / 支付 / 地图 / 推送 / AI 真实链路仍缺生产凭据，保持 dev/console 回退或 `PROVIDER_DISABLED`，未伪造成功。CI 签名 Secrets 仍未成功写入远程，Android 本轮只产出 debug APK；本地 keystore 仅用于本机已签 AAB 验证，不代表 CI release 产物已发布。`www.mix.top` 仍为停放跳转 `/lander`，与主域 `mixm.top` 不是同一解析状态；本轮未改 DNS，是否废弃需域名管理员确认。
 
-### 4.6 全站主题令牌收口与助手缺省态修正（本地待发布）
+### 4.6 全站主题令牌收口与助手缺省态修正（已发布生产）
 
 - **主题体系**：`uni.scss` 与 `theme.scss` 补齐品牌低透底纹、品牌悬浮投影、深场低透白衬底、深场遮罩、促销软底、深场品牌青透光带等语义令牌；新增 `mx-card`、`mx-section`、`mx-chip`、`mx-row`、`mx-stat`、`mx-toolbar` 共享表面原语，桌面版心选择器同时覆盖 `.page`、`.halo > .page`、`.halo > .rs`。
 - **局部收口**：首页、商城列表 / 详情、通行证、收藏、购物车、研究、关于、后台等页面的裸 `rgba` / 固定圆角 / 占位底色优先改为令牌或 `var(--mx-brand)`；Logo 胶囊底色、描边与深场副标也收口到共享令牌。
-- **PWA 深链接修复**：manifest 与 Service Worker 改为站点根路径引用，避免 `/pages/...` 深路由把 `manifest.webmanifest` / `sw.js` 解析到页面目录而回退成 HTML；nginx 蓝本为 manifest 显式补 `application/manifest+json` MIME。
+- **PWA 深链接修复**：manifest 与 Service Worker 改为站点根路径引用，避免 `/pages/...` 深路由把 `manifest.webmanifest` / `sw.js` 解析到页面目录而回退成 HTML；nginx 蓝本与生产站点配置均为 manifest 显式补 `application/manifest+json` MIME，生产改前保留时间戳备份并通过 `nginx -t`。
 - **助手缺省态**：`off` 与 `disabled` 一律视为未开通；助手页、首页与通行证页进入时读取 `/meta` 回填能力快照，未读到快照时保持保守关闭；首页「找助手」按钮、通行证「智能助手」入口与助手页对话流 / 输入框在未开通时隐藏，避免把缺省 `off` 误判为 `LIVE AI`。
 - **本地门禁**：`pnpm lint` ✓；`pnpm typecheck` ✓；`pnpm --filter @mixmapp/api test` ✓（**254 passed / 9 skipped**，PG 集成测试无库跳过）；`pnpm build:api` ✓；`pnpm build:h5` ✓；`verify-jamstack.mjs` ✓ **35 通过 / 0 失败**；`provider-readiness.mjs` ✓ 阻断项 0。
-- **本地冒烟**：18 条注册路由均可解析；本地预览复核首页、商城、登录、通行证、购物车、研究列表 / 详情、关于、后台、隐私、助手等页面布局与空态 / 错误态。本地 `127.0.0.1` 访问生产 API 的 CORS 拦截属于预览跨域限制，不作为页面运行时崩溃；生产同域复测需在本轮提交、推送与部署后进行。
+- **生产复测**：CI `46271847963` ✓、deploy `46271848036` ✓、Android `46271847908` ✓。线上 `healthz=ok`、`version=0.0.2`、`env=production`、`mall.demoMode=false`、`thirdParty.ai=disabled`；公开目录 `total=18094`、一级分类 8 个；样例媒体 200 / `image/jpeg`；演示种子 `mix-p-1001` 公开详情 404。浏览器复核首页、商城、通行证、助手深链接：首页与通行证不露出 AI 入口，助手页显示 `DISABLED` 且无输入框；`/manifest.webmanifest` 返回 `application/manifest+json`，SW 注册作用域为站点根。匿名访客看到的购物车 / 收藏 401 属于未登录鉴权态，不是前端崩溃。
 - **未完成项**：研究前端数据层仍是本地 mock 工厂 / 占位报告；支付、短信、地图、推送、AI、OAuth 真实联调仍缺生产凭据；Android release AAB 签名 Secrets 未在远程就位；SSG 仅 Top 500 商品，旧域与站点基址口径待域名管理员确认。
 
 ---
