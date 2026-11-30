@@ -9,6 +9,7 @@
 import { computed } from 'vue';
 import {
   INQUIRY_NOTICE,
+  isBulkStock,
   LOGIN_VISIBLE_TEXT,
   OUT_OF_STOCK_NOTICE,
   STOCK_UNCONFIRMED_NOTICE,
@@ -28,7 +29,7 @@ const status = computed<string>(() => {
   if (isLoginGated(props.product)) return LOGIN_VISIBLE_TEXT;
   if (isOutOfStock(props.product)) return '缺货';
   if (isStockUnconfirmed(props.product)) return '货源待确认';
-  return '现货';
+  return isBulkStock(props.product.stock) ? '现货' : `在售 · 余 ${props.product.stock}`;
 });
 
 const kind = computed<StatusKind>(() => {

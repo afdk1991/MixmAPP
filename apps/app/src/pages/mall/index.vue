@@ -154,118 +154,16 @@
         </view>
       </view>
       <view class="grid wrap">
-        <view
+        <mx-product-card
           v-for="product in products"
           :key="product.id"
-          class="card"
-          hover-class="is-press"
-          @tap="openDetail(product)"
-        >
-          <view class="cover">
-            <image
-              v-if="coverOf(product) && !isBroken(product.id)"
-              class="cover-img"
-              :src="coverOf(product)"
-              mode="aspectFill"
-              lazy-load
-              @error="markBroken(product.id)"
-            />
-            <view v-else class="cover-placeholder" :style="tintOf(product)">
-              <view class="cover-ring" />
-              <view class="cover-mark">
-                <mx-icon
-                  name="box"
-                  :size="56"
-                  tone="ink2"
-                  :on-tint="coverTint(product)"
-                />
-              </view>
-            </view>
-            <text v-if="product.brand" class="cover-tag mono">{{ product.brand }}</text>
-            <view
-              class="cover-fav"
-              :class="{ 'cover-fav--on': favoritedIds.has(product.id) }"
-              hover-class="is-press"
-              @tap.stop="toggleFavorite(product)"
-            >
-              <text class="cover-fav-text mono">{{ favoritedIds.has(product.id) ? '★' : '☆' }}</text>
-            </view>
-            <view
-              v-if="isInquiryProduct(product)"
-              class="cover-add cover-add--inquiry"
-              hover-class="is-press"
-              @tap.stop="addToCart(product)"
-            >
-              <text class="cover-add-text mono">询</text>
-            </view>
-            <view
-              v-else-if="!isOutOfStock(product)"
-              class="cover-add"
-              hover-class="is-press"
-              @tap.stop="addToCart(product)"
-            >
-              <text class="cover-add-text mono">+</text>
-            </view>
-          </view>
-          <view class="p-info">
-            <text class="p-name">{{ product.title }}</text>
-            <text v-if="cardMeta(product)" class="p-sub">{{ cardMeta(product) }}</text>
-            <text v-if="cardSpec(product)" class="p-spec mono">{{ cardSpec(product) }}</text>
-            <view class="p-foot">
-              <view v-if="isInquiryProduct(product)" class="p-price p-price--inquiry">
-                <text class="p-inquiry">询价</text>
-                <text class="p-inquiry-sub">联系报价</text>
-              </view>
-              <view v-else class="p-price">
-                <text class="p-cur mono">¥</text>
-                <text class="p-amount mono">{{ listPriceText(product) }}</text>
-                <text v-if="priceUnitLabel(product)" class="p-unit mono">{{ priceUnitLabel(product) }}</text>
-                <text v-if="product.originalPriceFen > 0" class="p-old mono">¥{{ priceText(product.originalPriceFen) }}</text>
-              </view>
-              <!-- 源站列表关键列：basePrcD3N2 千支面价 / disD2N2 商城折扣 / disbasePrc 折后千支价 -->
-              <view v-if="!isInquiryProduct(product)" class="p-thousand">
-                <text v-if="baseThousandText(product)" class="p-thousand-item mono">
-                  千支面价 ¥{{ baseThousandText(product) }}
-                </text>
-                <text
-                  v-if="discountPctText(product) && discountPctText(product) !== '100'"
-                  class="p-thousand-item mono"
-                >
-                  {{ discountPctText(product) }}% 折扣
-                </text>
-                <!-- 未登录：折后价与库存在源站同为「登录可见」，合并成一处提示，避免重复两行 -->
-                <text
-                  v-if="isLoginGated(product)"
-                  class="p-thousand-item p-thousand-item--gated mono"
-                  hover-class="is-press"
-                  @tap.stop="goLogin"
-                >
-                  价格与库存 {{ LOGIN_VISIBLE_TEXT }}
-                </text>
-                <text v-else-if="discountThousandText(product)" class="p-thousand-item p-thousand-item--strong mono">
-                  折后千支 ¥{{ discountThousandText(product) }}
-                </text>
-              </view>
-              <view class="p-meta">
-                <text v-if="packLabel(product)" class="p-pack mono">{{ packLabel(product) }}</text>
-                <view v-if="isInquiryProduct(product)" class="status-chip status-chip--inquiry">
-                  <text class="status-chip-text mono">询价待报</text>
-                </view>
-                <!-- 未登录的价格/库存占位已在上方合并成一处，这里不再重复 -->
-                <view v-else-if="isOutOfStock(product)" class="status-chip status-chip--oos">
-                  <text class="status-chip-text mono">缺货</text>
-                </view>
-                <view v-else-if="isStockUnconfirmed(product)" class="status-chip status-chip--pending">
-                  <text class="status-chip-text mono">货源待确认</text>
-                </view>
-                <!-- 未登录时库存本身不可见，别再按本地 0 值渲染「余 0」造成自相矛盾 -->
-                <view v-else-if="!isLoginGated(product)" class="status-chip status-chip--stock">
-                  <text class="status-chip-text mono">{{ isBulkStock(product.stock) ? '在售' : `在售 · 余 ${product.stock}` }}</text>
-                </view>
-              </view>
-            </view>
-          </view>
-        </view>
+          :product="product"
+          :favorited="favoritedIds.has(product.id)"
+          @open="openDetail(product)"
+          @favorite="toggleFavorite(product)"
+          @add="addToCart(product)"
+          @login="goLogin"
+        />
       </view>
 
       <view class="list-foot">
@@ -339,32 +237,19 @@
 import { computed, reactive, ref } from 'vue';
 import { onLoad, onPageScroll, onReachBottom, onShow } from '@dcloudio/uni-app';
 import MxPullRefresh from '../../components/mx-pull-refresh/mx-pull-refresh.vue';
-import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import MxProductCard from '../../components/mx-product-card/mx-product-card.vue';
 import type { MallCategoryNodeDto, MallProductDto, MallSpecOptionsDto } from '../../api/mall';
 import {
-  breadcrumbLabel,
   fetchMallProductSummary,
   fetchMallProducts,
   INQUIRY_NOTICE,
-  isBulkStock,
   isInquiryProduct,
-  isLoginGated,
   isOutOfStock,
-  isStockUnconfirmed,
-  listPriceText,
-  LOGIN_VISIBLE_TEXT,
   OUT_OF_STOCK_NOTICE,
-  packLabel,
-  perThousandBaseYuan,
-  perThousandDiscountYuan,
-  priceText,
-  priceUnitLabel,
-  specEntries,
-  yuanText,
 } from '../../api/mall';
 import { PAGE_SIZE_OPTIONS as PAGE_SIZE_WHITELIST } from '@mixmapp/contracts';
-import { mallApi, productCover, coverTint, placeholderArt } from '../../api/client';
+import { mallApi } from '../../api/client';
 import { cartBadgeText, refreshCartBadge, syncCartBadge } from '../../stores/cart-badge';
 import { ROUTES } from '../../routes';
 import { goTo, consumeTabQuery } from '../../navigation';
@@ -463,8 +348,6 @@ const error = ref('');
 /** 当前默认收藏夹已收藏的商品 id 集合（卡片点亮用；跨夹精确态以详情页 favoriteState 为准）。 */
 const favoritedIds = reactive(new Set<string>());
 
-/** 图片 404 兜底：记录加载失败的 productId，命中后改用文字占位，避免破图。 */
-const brokenImages = reactive(new Set<string>());
 /** 搜索防抖计时器，避免逐字触发网关请求。 */
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 /** 深链带入的旧分类参数，待一级树加载后匹配。 */
@@ -849,61 +732,6 @@ async function toggleFavorite(product: MallProductDto): Promise<void> {
   }
 }
 
-function coverOf(product: MallProductDto): string {
-  return productCover(product);
-}
-
-/** 无图自有商品：矢量高清占位封面（SVG data URI），兜底底色取 cover 色值。 */
-function tintOf(product: MallProductDto): Record<string, string> {
-  const art = placeholderArt(product);
-  const tint = coverTint(product);
-  if (art) {
-    return {
-      backgroundImage: `url("${art}")`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundColor: tint || 'var(--mx-brand)',
-    };
-  }
-  return tint ? { background: tint } : {};
-}
-
-function isBroken(id: string): boolean {
-  return brokenImages.has(id);
-}
-
-function markBroken(id: string): void {
-  brokenImages.add(id);
-}
-
-/** 卡片副行：优先分类面包屑，退回 subtitle。 */
-function cardMeta(product: MallProductDto): string {
-  return breadcrumbLabel(product.categoryPath) || product.subtitle || '';
-}
-
-/** 规格摘要：取前两条有效规格，拼成一行短文案。 */
-function cardSpec(product: MallProductDto): string {
-  return specEntries(product.specs)
-    .slice(0, 2)
-    .map(([key, value]) => `${key} ${value}`)
-    .join(' · ');
-}
-
-/** 千支面价文案（元/千支）：源站列表列 basePrcD3N2。 */
-function baseThousandText(product: MallProductDto): string {
-  return yuanText(perThousandBaseYuan(product));
-}
-
-/** 商城折扣文案：源站列 disD2N2，100 也是合法值（无折扣，照常显示）。 */
-function discountPctText(product: MallProductDto): string {
-  const pct = product.discountPct;
-  return pct != null && pct > 0 ? String(pct) : '';
-}
-
-/** 折后千支价文案（元/千支）：源站列 disbasePrc = 面价 × 折扣 / 100。 */
-function discountThousandText(product: MallProductDto): string {
-  return yuanText(perThousandDiscountYuan(product));
-}
 
 /** 匿名视角折后价 / 库存均为「登录可见」，点击占位直接去登录页。 */
 function goLogin(): void {
