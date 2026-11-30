@@ -365,20 +365,19 @@
         </view>
       </view>
 
-      <view class="mx-sticky-bar mx-sticky-bar--tab">
-        <view class="bar-total">
-          <text class="bar-label mono">已选 {{ selectedQuantity }} 件 · 共 {{ availableQuantity }} 件</text>
-          <text class="bar-price mono">¥{{ price(pricing.payableFen) }}</text>
-        </view>
-        <view
-          class="bar-btn"
-          :class="{ 'bar-btn--busy': submitting, 'bar-btn--disabled': !selectedLines.length }"
-          hover-class="is-press"
-          @tap="onBarAction"
-        >
-          <text class="bar-btn-text">{{ barLabel }}</text>
-        </view>
-      </view>
+      <mx-action-bar
+        variant="tab"
+        :primary-text="barLabel"
+        :primary-disabled="!selectedLines.length || submitting"
+        @primary="onBarAction"
+      >
+        <template #before>
+          <view class="cart-bar__total">
+            <text class="cart-bar__label mono">已选 {{ selectedQuantity }} 件 · 共 {{ availableQuantity }} 件</text>
+            <text class="cart-bar__price mono">¥{{ price(pricing.payableFen) }}</text>
+          </view>
+        </template>
+      </mx-action-bar>
     </block>
   </view>
 </template>
@@ -409,6 +408,7 @@ import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
 
 /** 图片加载失败的封面：记住 URL，避免同一张坏图反复重试。 */
 const brokenCovers = ref<Set<string>>(new Set());
@@ -1701,7 +1701,28 @@ onShow(() => {
 }
 
 /* ---------- 底栏 ----------
- * 定位 / 内边距 / 标签栏抬升 / 安全区一律由 .mx-sticky-bar--tab 提供，此处只排内部元素 */
+ * 定位 / 内边距 / 标签栏抬升 / 安全区一律由 mx-action-bar 提供，此处只排内部元素 */
+
+.cart-bar__total {
+  flex: 0 1 auto;
+  min-width: 220rpx;
+}
+
+.cart-bar__label {
+  display: block;
+  font-size: $fs-micro;
+  letter-spacing: 1rpx;
+  color: $ink-4;
+}
+
+.cart-bar__price {
+  display: block;
+  margin-top: 4rpx;
+  font-size: $fs-h3;
+  font-weight: 800;
+  line-height: 1.1;
+  color: $acc-4;
+}
 
 .bar-total {
   flex: 1;

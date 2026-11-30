@@ -362,44 +362,40 @@
       </view>
 
       <!-- 未登录：折后价与库存不可见，底部条改为登录入口 -->
-      <view v-if="loginGated" class="mx-sticky-bar bar--inquiry">
-        <view class="bar-total">
-          <text class="bar-label mono">折后价 / 库存</text>
-          <text class="bar-state mono">{{ LOGIN_VISIBLE_TEXT }}</text>
-        </view>
-        <view class="bar-btn bar-btn--primary" hover-class="is-press" @tap="goLogin">
-          <text class="bar-btn-text">登录查看</text>
-        </view>
-      </view>
+      <mx-action-bar v-if="loginGated" primary-text="登录查看" @primary="goLogin">
+        <template #before>
+          <view class="detail-bar__total">
+            <text class="detail-bar__label mono">折后价 / 库存</text>
+            <text class="detail-bar__state mono">{{ LOGIN_VISIBLE_TEXT }}</text>
+          </view>
+        </template>
+      </mx-action-bar>
 
-      <view v-else-if="purchasable" class="mx-sticky-bar">
-        <view class="bar-total">
-          <text class="bar-label mono">合计</text>
-          <text class="bar-price mono">¥{{ totalText }}</text>
-        </view>
-        <view class="bar-btn bar-btn--ghost" hover-class="is-press" @tap="addToCart">
-          <text class="bar-btn-text bar-btn-text--ghost">加入购物车</text>
-        </view>
-        <view class="bar-btn bar-btn--primary" hover-class="is-press" @tap="buyNow">
-          <text class="bar-btn-text">立即购买</text>
-        </view>
-      </view>
+      <mx-action-bar
+        v-else-if="purchasable"
+        secondary-text="加入购物车"
+        primary-text="立即购买"
+        @secondary="addToCart"
+        @primary="buyNow"
+      >
+        <template #before>
+          <view class="detail-bar__total">
+            <text class="detail-bar__label mono">合计</text>
+            <text class="detail-bar__price mono">¥{{ totalText }}</text>
+          </view>
+        </template>
+      </mx-action-bar>
 
-      <view v-else-if="outOfStock" class="mx-sticky-bar bar--inquiry">
-        <view class="bar-total">
-          <text class="bar-label mono">库存状态</text>
-          <text class="bar-state mono">缺货</text>
-        </view>
-        <view class="bar-btn bar-btn--ghost" hover-class="is-press" @tap="showOutOfStock">
-          <text class="bar-btn-text bar-btn-text--ghost">询价确认</text>
-        </view>
-      </view>
+      <mx-action-bar v-else-if="outOfStock" secondary-text="询价确认" @secondary="showOutOfStock">
+        <template #before>
+          <view class="detail-bar__total">
+            <text class="detail-bar__label mono">库存状态</text>
+            <text class="detail-bar__state mono">缺货</text>
+          </view>
+        </template>
+      </mx-action-bar>
 
-      <view v-else class="mx-sticky-bar bar--inquiry">
-        <view class="bar-btn bar-btn--primary bar-btn--block" hover-class="is-press" @tap="showInquiry">
-          <text class="bar-btn-text">询价 / 联系报价</text>
-        </view>
-      </view>
+      <mx-action-bar v-else primary-text="询价 / 联系报价" @primary="showInquiry" />
     </block>
   </view>
 </template>
@@ -445,6 +441,7 @@ import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
 
 const product = ref<MallProductDto | null>(null);
 const productId = ref('');
@@ -1832,6 +1829,36 @@ onLoad((options) => {
 }
 
 /* ---------- 底部购买条 ---------- */
+.detail-bar__total {
+  flex: 0 1 auto;
+  min-width: 180rpx;
+}
+
+.detail-bar__label {
+  display: block;
+  font-size: $fs-micro;
+  letter-spacing: 2rpx;
+  color: $ink-4;
+}
+
+.detail-bar__state {
+  display: block;
+  margin-top: 2rpx;
+  font-size: $fs-body;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  color: $ink;
+}
+
+.detail-bar__price {
+  display: block;
+  margin-top: 4rpx;
+  font-size: $fs-h3;
+  font-weight: 800;
+  line-height: 1.1;
+  color: $acc-4;
+}
+
 .bar-total {
   flex: 1;
 }

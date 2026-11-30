@@ -11,6 +11,7 @@
     @tap="onSelect"
   >
     <text class="mx-chip__label">{{ label }}</text>
+    <slot />
   </view>
 </template>
 
@@ -42,6 +43,7 @@ function onSelect(): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8rpx;
   min-height: 52rpx;
   padding: 0 $sp-3;
   border: 1rpx solid $paper-3;

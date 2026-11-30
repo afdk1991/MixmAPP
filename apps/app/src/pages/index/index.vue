@@ -333,74 +333,15 @@
             />
 
             <view v-else class="pick-grid">
-              <view
-                v-for="(product, index) in products"
+              <mx-product-card
+                v-for="product in products"
                 :key="product.id"
-                class="pick-card"
-                hover-class="is-press"
-                @tap="openDetail(product)"
-              >
-                <!-- 有图走真实封面；无图不留空框，改成「类目 + 首字」的文字封面 -->
-                <view class="pick-cover" :class="{ 'pick-cover--text': !coverOf(product) || isBroken(product.id) }">
-                  <image
-                    v-if="coverOf(product) && !isBroken(product.id)"
-                    class="pick-cover-img"
-                    :src="coverOf(product)"
-                    mode="aspectFill"
-                    lazy-load
-                    @error="markBroken(product.id)"
-                  />
-                  <view v-else class="pick-cover-ph" :style="tintOf(product)">
-                    <text class="pick-cover-cat" :class="{ 'pick-cover-cat--on-tint': !!coverTint(product) }">
-                      {{ cardMeta(product).split(' / ')[0] || '五金件' }}
-                    </text>
-                    <view class="pick-cover-mark">
-                      <mx-icon
-                        name="box"
-                        :size="44"
-                        tone="ink2"
-                        :on-tint="coverTint(product)"
-                      />
-                    </view>
-                  </view>
-                  <!-- 序号替商品网格建立统一的阅读起点 -->
-                  <text class="pick-no mono">{{ String(index + 1).padStart(2, '0') }}</text>
-                  <text v-if="product.brand" class="pick-cover-tag mono">{{ product.brand }}</text>
-                  <view
-                    v-if="isInquiryProduct(product)"
-                    class="pick-add pick-add--inquiry"
-                    hover-class="is-press"
-                    @tap.stop="addToCart(product)"
-                  >
-                    <text class="pick-add-text mono">询</text>
-                  </view>
-                  <view
-                    v-else-if="!isOutOfStock(product)"
-                    class="pick-add"
-                    hover-class="is-press"
-                    @tap.stop="addToCart(product)"
-                  >
-                    <text class="pick-add-text mono">+</text>
-                  </view>
-                </view>
-                <view class="pick-info">
-                  <text class="pick-name">{{ product.title }}</text>
-                  <text v-if="cardMeta(product)" class="pick-sub">{{ cardMeta(product) }}</text>
-                  <text v-if="cardSpec(product)" class="pick-spec mono">{{ cardSpec(product) }}</text>
-                  <text v-if="packLabel(product)" class="pick-pack mono">{{ packLabel(product) }}</text>
-                  <view class="pick-foot">
-                    <view v-if="isInquiryProduct(product)" class="pick-price">
-                      <text class="pick-inquiry">询价</text>
-                      <text class="pick-inquiry-sub">联系报价</text>
-                    </view>
-                    <view v-else class="pick-price">
-                      <text class="pick-cur mono">¥</text>
-                      <text class="pick-amount mono">{{ listPriceText(product) }}</text>
-                      <text v-if="priceUnitLabel(product)" class="pick-unit mono">{{ priceUnitLabel(product) }}</text>
-                    </view>
-                  </view>
-                </view>
-              </view>
+                :product="product"
+                :show-favorite="false"
+                @open="openDetail(product)"
+                @add="addToCart(product)"
+                @login="go(ROUTES.login)"
+              />
             </view>
 
             <!-- 列表尾：与商城页同口径的加载状态，翻到底显示「没有更多商品了」 -->
@@ -477,9 +418,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad, onPageScroll, onReachBottom, onShow } from '@dcloudio/uni-app';
-import { metaApi, mallApi, homeApi, productCover, coverTint, ApiError, applyMetaFlags, applyMetaThirdParty, providerLive } from '../../api/client';
+import { metaApi, mallApi, homeApi, ApiError, applyMetaFlags, applyMetaThirdParty, providerLive } from '../../api/client';
 import { session } from '../../stores/session';
 import { cartBadgeText, refreshCartBadge, syncCartBadge } from '../../stores/cart-badge';
 import { APP_VERSION } from '../../version';
@@ -490,6 +431,7 @@ import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxBar from '../../components/mx-bar/mx-bar.vue';
 import MxPullRefresh from '../../components/mx-pull-refresh/mx-pull-refresh.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import MxProductCard from '../../components/mx-product-card/mx-product-card.vue';
 import type { MallCategoryDto, MallProductDto } from '../../api/mall';
 import { PAGE_SIZE_OPTIONS } from '@mixmapp/contracts';
 import type {
@@ -499,15 +441,10 @@ import type {
   ProductListSummaryDto,
 } from '@mixmapp/contracts';
 import {
-  breadcrumbLabel,
   INQUIRY_NOTICE,
   isInquiryProduct,
   isOutOfStock,
-  listPriceText,
   OUT_OF_STOCK_NOTICE,
-  packLabel,
-  priceUnitLabel,
-  specEntries,
 } from '../../api/mall';
 
 /**
@@ -593,8 +530,6 @@ const matchedTotal = ref<number | null>(null);
  */
 const ads = ref<HomeAdDto[]>([]);
 const recommended = ref<HomeRecommendedCategoryDto[]>([]);
-/** 图片 404 兜底：记录加载失败的 productId，命中后改用文字占位，避免破图。 */
-const brokenImages = reactive(new Set<string>());
 
 /**
  * 分类完全由后端分类树驱动：优先取一级节点（6 个真实类目），与商城页同一口径。
@@ -886,37 +821,6 @@ function openCatalog(): void {
 function openSearchInMall(): void {
   const keyword = searchKeyword.value.trim();
   go(keyword ? `${ROUTES.mall}?keyword=${encodeURIComponent(keyword)}` : ROUTES.mall);
-}
-
-function coverOf(product: MallProductDto): string {
-  return productCover(product);
-}
-
-/** 无图自有商品（cover 存的是色值）的占位底色。 */
-function tintOf(product: MallProductDto): Record<string, string> {
-  const tint = coverTint(product);
-  return tint ? { background: tint } : {};
-}
-
-function isBroken(id: string): boolean {
-  return brokenImages.has(id);
-}
-
-function markBroken(id: string): void {
-  brokenImages.add(id);
-}
-
-/** 卡片副行：优先分类面包屑，退回 subtitle。 */
-function cardMeta(product: MallProductDto): string {
-  return breadcrumbLabel(product.categoryPath) || product.subtitle || '';
-}
-
-/** 规格摘要：取前两条有效规格，拼成一行短文案。 */
-function cardSpec(product: MallProductDto): string {
-  return specEntries(product.specs)
-    .slice(0, 2)
-    .map(([key, value]) => `${key} ${value}`)
-    .join(' · ');
 }
 
 function openDetail(product: MallProductDto): void {

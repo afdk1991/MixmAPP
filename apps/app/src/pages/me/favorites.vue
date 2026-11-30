@@ -8,20 +8,18 @@
 
     <!-- 收藏夹切换：默认夹带「默认」角标；切换即重新拉条目 -->
     <scroll-view v-if="folders.length" scroll-x class="folders">
-      <view
+      <mx-chip
         v-for="folder in folders"
         :key="folder.id"
-        class="folder"
-        :class="{ 'folder--on': folder.id === activeId }"
-        hover-class="is-press"
-        @tap="selectFolder(folder.id)"
+        :label="folder.name"
+        :active="folder.id === activeId"
+        @select="selectFolder(folder.id)"
       >
-        <text class="folder-name">{{ folder.name }}</text>
         <text class="folder-count mono">{{ folder.itemCount }}</text>
         <view v-if="folder.isDefault && !folder.name.includes('默认')" class="folder-flag">
           <text class="folder-flag-text mono">默认</text>
         </view>
-      </view>
+      </mx-chip>
     </scroll-view>
 
     <!-- 夹级操作：新建 / 设默认 / 重命名 / 复制 / 删除 / 清空（默认夹不可删） -->
@@ -134,6 +132,7 @@ import { goTo } from '../../navigation';
 import { showDangerModal } from '../../modal';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import MxChip from '../../components/mx-chip/mx-chip.vue';
 
 const folders = ref<FavoriteFolderDto[]>([]);
 const items = ref<FavoriteItemDto[]>([]);
@@ -496,6 +495,8 @@ onShow(() => {
 
 /* ---------- 收藏夹 chips ---------- */
 .folders {
+  display: flex;
+  gap: $sp-2;
   white-space: nowrap;
   margin-bottom: $sp-3;
 }
@@ -528,7 +529,6 @@ onShow(() => {
 }
 
 .folder-count {
-  margin-left: 12rpx;
   font-size: $fs-micro;
   color: $ink-4;
 }

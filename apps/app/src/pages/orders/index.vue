@@ -10,16 +10,13 @@
 
     <!-- 状态筛选：与后端六态对齐；切换后回第一页 -->
     <scroll-view :scroll-x="true" class="status-tabs" :show-scrollbar="false">
-      <view
+      <mx-chip
         v-for="tab in STATUS_TABS"
         :key="tab.value || 'all'"
-        class="status-tab"
-        :class="{ 'status-tab--on': status === tab.value }"
-        hover-class="is-press"
-        @tap="selectStatus(tab.value)"
-      >
-        <text class="status-tab-text mono">{{ tab.label }}</text>
-      </view>
+        :label="tab.label"
+        :active="status === tab.value"
+        @select="selectStatus(tab.value)"
+      />
     </scroll-view>
 
     <view v-if="loading" class="loading">
@@ -170,6 +167,7 @@ import { goTo } from '../../navigation';
 import { showDangerModal } from '../../modal';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import MxChip from '../../components/mx-chip/mx-chip.vue';
 
 const orders = ref<OrderDto[]>([]);
 const loading = ref(false);
@@ -634,6 +632,7 @@ onLoad((options) => {
 /* ---------- 状态筛选 tab ---------- */
 .status-tabs {
   display: flex;
+  gap: $sp-2;
   white-space: nowrap;
   padding: 0 4rpx $sp-3;
 }
