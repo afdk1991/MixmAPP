@@ -63,7 +63,12 @@ Wave 1 先抽取纯展示、纯事件通信的组件，不持有会话、不直�
 - 收藏夹 `favorites`：收藏夹切换迁移到 `mx-chip`；条目移动、移除、默认夹、复制、清空、新建/改名/删除仍由既有收藏 API 接管。
 - 首页 `home`：推荐商品流迁移到 `mx-product-card`；本页不接入收藏态故隐藏收藏入口，商品数据、搜索、分类、运营位与购物车角标保留原链路。
 - 本地门禁（2026-11-30）：`pnpm lint`、`pnpm typecheck`、`pnpm test`（254 通过 / 9 跳过）、`pnpm build:api`、`pnpm build:h5` 均通过；H5 静态快照 325 个，sitemap 含 3000 个商品 URL + 83 个分类 URL。
-- 待继续：提交推送后对详情、购物车、订单、收藏夹、首页推荐位做生产现场复核；第三方支付、短信、地图、推送、AI、OAuth 仍按 `/meta` 的 `off/console/dev/disabled` 保守口径。
+- 生产复核（2026-11-30，`https://www.mixm.top/`）：首页推荐商品流 20 张商品卡、25 张图片全部加载成功，无破图；商城列表 20 张商品卡、24 张图片全部加载成功，无破图。
+- 商品详情生产复核：样例 `egl-110001030004` 渲染 1 条 `mx-action-bar` 吸底动作栏，10 张图片全部加载成功，无破图；游客视角折后价、库存与库存状态仍按登录门禁展示，评论区保持公开读/登录后评论边界。
+- 购物车、订单、收藏夹生产复核：未登录访问均按既有门禁回到登录页；控制台 401 只来自匿名购物车角标、收藏态与收藏条目接口，符合游客视角预期。登录态下的行内勾选、步进、优惠汇总、订单票据与夹级操作仍需在已认证会话中补做现场复核。
+- 生产探针与开关复核：`/mixmapp/api/v1/healthz` 返回 `{"status":"ok"}`；`/meta` 为 `version=0.0.2`、`env=production`、`mall.demoMode=false`；`ai=disabled`、`sms=console`、`map=dev`、`push=dev`、`wechatPay=off`、`alipay=off`，OAuth 渠道全部 `off`。
+- 提交 `ea8bc7b` 后 GitHub Actions：CI `46409235327`、Android `46409235342`、deploy `46409235353` 均成功；生产部署包与 API/H5 原子发布已通过工作流断言。
+- 第三方支付、短信、地图、推送、AI、OAuth 仍按 `/meta` 的 `off/console/dev/disabled` 保守口径，不伪造真实联调成功。
 
 ### 4.2 完成口径
 
