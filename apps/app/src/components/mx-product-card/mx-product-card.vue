@@ -45,26 +45,26 @@
       <text v-if="spec" class="mx-product-card__spec mono">{{ spec }}</text>
 
       <view class="mx-product-card__foot">
-        <mx-product-price :product="product" />
-        <view v-if="pack" class="mx-product-card__pack mono">{{ pack }}</view>
-      </view>
-
-      <view v-if="!isInquiryProduct" class="mx-product-card__thousand">
-        <text v-if="baseThousand" class="mx-product-card__thousand-item mono">千支面价 ¥{{ baseThousand }}</text>
-        <text v-if="discountText" class="mx-product-card__thousand-item mono">{{ discountText }}% 折扣</text>
+        <mx-product-price v-if="!locked" :product="product" />
         <text
-          v-if="isLoginGated(product)"
-          class="mx-product-card__thousand-item mx-product-card__thousand-item--gated mono"
+          v-else
+          class="mx-product-card__locked mono"
           @tap.stop="emit('login')"
         >
           价格与库存 {{ LOGIN_VISIBLE_TEXT }}
         </text>
-        <text v-else-if="discountThousand" class="mx-product-card__thousand-item mx-product-card__thousand-item--strong mono">
+        <view v-if="pack" class="mx-product-card__pack mono">{{ pack }}</view>
+      </view>
+
+      <view v-if="!inquiry && !locked" class="mx-product-card__thousand">
+        <text v-if="baseThousand" class="mx-product-card__thousand-item mono">千支面价 ¥{{ baseThousand }}</text>
+        <text v-if="discountText" class="mx-product-card__thousand-item mono">{{ discountText }}% 折扣</text>
+        <text v-if="discountThousand" class="mx-product-card__thousand-item mx-product-card__thousand-item--strong mono">
           折后千支 ¥{{ discountThousand }}
         </text>
       </view>
 
-      <mx-product-status :product="product" />
+      <mx-product-status v-if="!locked" :product="product" />
     </view>
   </view>
 </template>
@@ -112,6 +112,8 @@ const emit = defineEmits<{
 
 const broken = ref(new Set<string>());
 
+const inquiry = computed(() => isInquiryProduct(props.product));
+const locked = computed(() => !inquiry.value && isLoginGated(props.product));
 const cover = computed(() => productCover(props.product));
 const meta = computed(() => breadcrumbLabel(props.product.categoryPath) || props.product.subtitle || '');
 const spec = computed(() =>
@@ -327,6 +329,14 @@ function markBroken(): void {
 .mx-product-card__pack {
   font-size: $fs-micro;
   color: $ink-3;
+}
+
+.mx-product-card__locked {
+  font-size: $fs-micro;
+  letter-spacing: 0;
+  color: $amber;
+  text-decoration: underline;
+  white-space: nowrap;
 }
 
 .mx-product-card__thousand {
