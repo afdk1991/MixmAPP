@@ -358,7 +358,7 @@
   - 补签名后首个运行 `46287851145` 在验签步骤失败：自签名证书 PKIX 链告警叠加管道 SIGPIPE 被脚本当成阻断。现验签输出先落日志再匹配 `jar verified`，自签名链告警不再阻断；运行 `46288371006` 日志为 `jar verified.` 与 `AAB signature OK`。该证书仍是自签名 release keystore，上架前需按目标商店要求登记指纹，或后续改用正式上传密钥；CI AAB 不等同商店审核通过。
   - 生产复测：`/healthz`、`/readyz`、`/meta` 200；`version=0.0.2`、`env=production`、`mall.demoMode=false`、`thirdParty.ai=disabled`、`sms=console`、`map=dev`、`push=dev`；公开商品 `total=18094`，一级分类 8 个；首页、manifest、SW、robots、sitemap 均 200。
 - **仍缺镜像 / 托管凭据，本轮未同步**
-  - **Gitee**：无 `gitee` remote、无私人令牌、无目标仓库 URL；`.gitee/pipeline.yml` 仅保留门禁与 Cloudflare Pages 发布适配。接线需目标仓地址、镜像授权令牌；若执行发布段，还需 Cloudflare account / token 变量。
+  - **Gitee（历史快照，main `2ccbdc0`）**：当时无 `gitee` remote、无私人令牌、无目标仓库 URL；`.gitee/pipeline.yml` 仅保留门禁与 Cloudflare Pages 发布适配。后续 Gitee 代码镜像已于 §4.10 / §4.11 接通，剩余缺口仅为 Gitee Go 的 Cloudflare Pages 发布段变量。
   - **GitLab**：无 GitLab Git remote、无推送令牌；仓内只有 GitLab OAuth 适配与配置，不构成源码镜像仓库。
   - **GitHub Pages**：`pages.yml` 仅保留 `workflow_dispatch` 手动入口，push 自动发布已注释暂停；生产主站仍走腾讯云 `deploy.yml`。
 - **仍缺第三方生产凭据，保持 dev/console/off/disabled**
@@ -379,6 +379,23 @@
 - **GHCR 镜像已接通**：Image 工作流已从手动停用状态启用并手动运行 `46291626625` ✓；`ghcr.io/afdk1991/mixmapp` 已推 `latest` 与 `79421a398b0000fe54fac287632b8f1b2db9a666` 标签，迁移与容器启动冒烟通过。`image.yml` 的 push 自动构建段仍保持注释。
 - **Android 最新产物**：手动运行 `46291640145` ✓，release AAB artifact `15322331829`（`mixmapp-release-aab-0.0.2`），debug APK artifact `15321769870`。该 AAB 仍由现有自签名 release keystore 签出，不等同应用商店审核通过；上架前需登记商店指纹或更换正式上传密钥。
 - **仍缺第三方生产凭据**：支付、短信、地图、推送、AI、OAuth 真实联调仍缺完整渠道配置，保持 `disabled / off / console / dev` 保守口径，不伪造真实成功。
+
+### 4.11 未接通边界复核（main `1753198`，2026-11-30）
+
+- **GitLab 镜像仍未接通**
+  - `git remote -v` 当前只有 GitHub `origin` 与 Gitee `gitee`，没有 GitLab Git remote；本机 `glab` / `gitlab` CLI 均未在 PATH，当前连接器也未提供可调用的 GitLab 仓库镜像工具。
+  - `services/api/config/oauth-providers.json:457-473` 的 `gitlab` 条目是网站 OAuth 登录适配器配置；OAuth `CLIENT_ID` / `CLIENT_SECRET` 不能替代源码仓的 push token 或 SSH 写权限。
+  - 接线条件：GitLab 实例地址（gitlab.com 或自托管实例）、namespace / 项目路径、具备 write 权限的授权令牌或部署密钥；补齐后才能添加 remote 并做 fetch / push 镜像。
+- **第三方生产渠道仍保持保守关闭，未做真实联调**
+  - 生产 `/meta` 快照（2026-11-30 复核）：`thirdParty.sms=console`、`wechatPay=off`、`alipay=off`、`map=dev`、`push=dev`、`ai=disabled`；OAuth 渠道字符串全部为 `off`；`onekey=dev`、`storage=local`。
+  - 短信需 `SMS_PROVIDER=aliyun`、`ALIYUN_SMS_ACCESS_KEY_ID`、`ALIYUN_SMS_ACCESS_KEY_SECRET`、`ALIYUN_SMS_SIGN_NAME`、`ALIYUN_SMS_TEMPLATE_CODE`；微信支付需 `PAY_WECHAT_APP_ID`、`PAY_WECHAT_MCH_ID`、`PAY_WECHAT_SERIAL_NO`、`PAY_WECHAT_PRIVATE_KEY`、`PAY_WECHAT_API_V3_KEY`、`PAY_WECHAT_PLATFORM_PUBLIC_KEY`、`PAY_WECHAT_NOTIFY_URL`；支付宝需 `PAY_ALIPAY_APP_ID`、`PAY_ALIPAY_PRIVATE_KEY`、`PAY_ALIPAY_PUBLIC_KEY`、`PAY_ALIPAY_NOTIFY_URL`。
+  - 地图需 `MAP_PROVIDER=amap` 与 `AMAP_KEY`；推送需极光 `JPUSH_APP_KEY` + `JPUSH_MASTER_SECRET`，或 FCM `FCM_SERVICE_ACCOUNT_JSON` + `FCM_PROJECT_ID`；AI 需 `AI_PROVIDER`、`AI_API_KEY`，可选 `AI_BASE_URL` / `AI_MODEL`；OAuth 各渠道需对应 client ID / secret 与回调地址。
+  - 本地 `.secrets/alibabacloud.env` 只有通用 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`，`.secrets/tencentcloud.env` 只有通用 `TENCENTCLOUD_SECRET_ID` / `TENCENTCLOUD_SECRET_KEY`；这类通用云 AK/SK 不等价于短信、支付、地图、推送、AI 或 OAuth 的渠道凭据。
+- **Gitee 代码镜像已同步，Cloudflare Pages 发布段仍未接通**
+  - Gitee remote 为 `https://gitee.com/mallwm_admin/mim.git`，远端 `main` 已与 GitHub `origin/main` 对齐到 `1753198a631a46d35a062d4c7ee4f1eca5660dcf`。
+  - `.gitee/pipeline.yml:45-58` 的 publish 阶段执行 `node scripts/deploy-static.mjs`；`scripts/deploy-static.mjs:20-25,48-55` 要求 `MIXMAPP_API_BASE` 为绝对 API 基址，并要求 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`，可选 `CF_PAGES_PROJECT`。
+  - 当前可核对的 GitHub Secrets / Variables、本地环境与本地 `.secrets` 中没有形成 Gitee Go 静态发布所需的 Cloudflare 部署配置；本轮未执行 Cloudflare Pages 发布，也不把 GitHub Pages 手动预览或 GHCR 手动镜像误记为 Gitee Go 发布成功。
+  - 生产主站仍以腾讯云 `deploy.yml` 为准；Gitee 流水线当前可核验的是门禁 / 构建段，静态发布段需补齐上述变量后再做最小发布冒烟。
 
 ---
 
