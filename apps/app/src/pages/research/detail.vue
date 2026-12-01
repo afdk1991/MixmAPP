@@ -203,6 +203,9 @@ import { goTo } from '../../navigation';
 import MxBar from '../../components/mx-bar/mx-bar.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('研究报告', '研究任务进度、章节与来源占位说明。');
 import { applyMetaThirdParty, metaApi, providerLive } from '../../api/client';
 import { researchApi, researchRelativeTime, type ResearchTask } from '../../api/research';
 

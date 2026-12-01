@@ -44,7 +44,8 @@ function onSelect(): void {
   align-items: center;
   justify-content: center;
   gap: 8rpx;
-  min-height: 52rpx;
+  min-height: 88rpx;
+  min-width: 88rpx;
   padding: 0 $sp-3;
   border: 1rpx solid $paper-3;
   border-radius: $r-pill;

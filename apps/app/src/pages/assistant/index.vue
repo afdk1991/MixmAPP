@@ -58,12 +58,16 @@
           placeholder="输入问题，回车发送"
           placeholder-class="field-ph"
           confirm-type="done"
+          aria-label="输入对话问题"
           v-model="draft"
           @confirm="send"
         />
         <view
           class="composer-btn"
           :class="{ 'composer-btn--off': sending || !draft.trim() }"
+          role="button"
+          :aria-label="sending ? '正在发送' : '发送问题'"
+          :aria-disabled="sending || !draft.trim()"
           hover-class="is-press"
           @tap="send"
         >
@@ -77,6 +81,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import { usePageMeta } from '../../composables/use-page-meta';
 import MxState from '../../components/mx-state/mx-state.vue';
 import {
   ApiError,
@@ -88,6 +93,11 @@ import {
 } from '../../api/client';
 
 type ChatLine = { role: 'user' | 'assistant'; content: string };
+
+usePageMeta('智能助手', '按服务端 AI 能力状态开放的对话入口；未开通时不渲染对话流。');
+
+/** C5：对话流只保留最近若干条，避免长会话无限堆叠节点（不伪造任何历史消息）。 */
+const MAX_LINES = 100;
 
 const aiState = ref(providerState('ai'));
 const aiLive = ref(providerLive('ai'));
@@ -119,17 +129,26 @@ const draft = ref('');
 const sending = ref(false);
 const error = ref('');
 
+/** 超出上限时丢弃最早的消息，保持最近上下文，不涉及任何模拟回复。 */
+function trimLines(): void {
+  if (lines.value.length > MAX_LINES) {
+    lines.value.splice(0, lines.value.length - MAX_LINES);
+  }
+}
+
 async function send(): Promise<void> {
   const text = draft.value.trim();
   if (!aiLive.value || !text || sending.value) return;
   error.value = '';
   lines.value.push({ role: 'user', content: text });
+  trimLines();
   draft.value = '';
   sending.value = true;
   try {
     const messages = lines.value.map((l) => ({ role: l.role, content: l.content }));
     const res = await integrationsApi.ai.chat(messages);
     lines.value.push({ role: 'assistant', content: res.content });
+    trimLines();
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : '对话失败，请稍后重试';
   } finally {

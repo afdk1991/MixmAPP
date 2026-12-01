@@ -3,10 +3,49 @@ import { onLaunch, onPageNotFound } from '@dcloudio/uni-app';
 import { restore } from './stores/session';
 import { PRIVACY_GATE_MODE, resolvePrivacyConsent } from './privacy';
 import { ROUTES } from './routes';
+import { canUseDom } from './platform';
 
-// 未注册 / 不存在的页面路径落到独立兜底页，避免停在白屏；兜底页再提供回首页动作。
+/**
+ * H5 短路径别名表（Wave 5 修复：HTTP 200 但渲染成 404 兜底页）。
+ *
+ * pages.json 注册的是 /pages/xxx/index，而构建期 SEO 快照只覆盖 mall / detail /
+ * category / privacy。用户手输、外链分享、旧文档里的 /cart、/orders、/login 等
+ * 会经 nginx try_files 回退到 index.html，随后命中 onPageNotFound 被 reLaunch 到
+ * 兜底页——curl 看到的是 200，真实用户看到的却是「地址不在路由表内」。
+ * 这里把站点约定的短路径统一重定向到真实注册路径；仅 H5 生效，小程序/App 不受影响。
+ */
+const H5_ROUTE_ALIASES: Record<string, string> = {
+  '/mall': ROUTES.mall,
+  '/cart': ROUTES.cart,
+  '/orders': ROUTES.orders,
+  '/favorites': ROUTES.favorites,
+  '/me': ROUTES.me,
+  '/login': ROUTES.login,
+  '/register': ROUTES.register,
+  '/about': ROUTES.about,
+  '/account-delete': ROUTES.accountDelete,
+  '/local-data': ROUTES.localData,
+  '/admin': ROUTES.admin,
+  '/research': ROUTES.research,
+  '/assistant': ROUTES.assistant,
+  '/privacy': ROUTES.legalPrivacy,
+};
+
+// 冷启动时的原始路径：onPageNotFound 触发时 uni-app 可能已改写 location，
+// 因此同时保留一份启动快照，避免别名解析拿到 /pages/error/not-found。
+let initialH5Path = '';
+if (canUseDom()) {
+  initialH5Path = window.location.pathname.replace(/\/+$/, '') || '/';
+}
+
+function resolveH5Alias(): string {
+  const current = canUseDom() ? window.location.pathname.replace(/\/+$/, '') || '/' : '';
+  return H5_ROUTE_ALIASES[current] || H5_ROUTE_ALIASES[initialH5Path] || '';
+}
+
+// 未注册 / 不存在的页面路径：先尝试短路径别名，仍不认识才落到独立兜底页。
 onPageNotFound(() => {
-  uni.reLaunch({ url: ROUTES.notFound });
+  uni.reLaunch({ url: resolveH5Alias() || ROUTES.notFound });
 });
 
 onLaunch(async () => {

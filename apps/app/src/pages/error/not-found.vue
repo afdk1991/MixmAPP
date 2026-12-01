@@ -20,6 +20,9 @@
 import { ROUTES } from '../../routes';
 import MxBar from '../../components/mx-bar/mx-bar.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('页面不存在', '请求的页面未找到，可返回首页继续浏览。');
 
 function goHome(): void {
   uni.reLaunch({ url: ROUTES.home });

@@ -8,11 +8,7 @@
     </view>
 
     <view class="mode">
-      <mx-chip label="密码" :active="mode === 'password'" @select="mode = 'password'" />
-      <mx-chip label="验证码" :active="mode === 'sms'" @select="mode = 'sms'" />
-      <!-- internal:start -->
-      <mx-chip label="一键登录" :active="mode === 'onekey'" @select="mode = 'onekey'" />
-      <!-- internal:end -->
+      <mx-mode-tabs v-model="mode" :options="MODE_OPTIONS" label="登录方式" />
     </view>
 
     <view class="sheet form">
@@ -154,16 +150,24 @@ import {
   loginBySms,
 } from '../../stores/session';
 import { ROUTES } from '../../routes';
-import MxChip from '../../components/mx-chip/mx-chip.vue';
+import MxModeTabs from '../../components/mx-mode-tabs/mx-mode-tabs.vue';
 import MxField from '../../components/mx-field/mx-field.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxSectionHeader from '../../components/mx-section-header/mx-section-header.vue';
 import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('登录', '使用账号密码、手机验证码或已开通的第三方渠道登录。');
 
 const H5 = typeof window !== 'undefined';
 const TAB_ROUTES = new Set<string>([ROUTES.home, ROUTES.mall, ROUTES.cart, ROUTES.me]);
 
 const mode = ref<'password' | 'sms' | 'onekey'>('password');
+const MODE_OPTIONS: Array<{ value: typeof mode.value; label: string }> = [
+  { value: 'password', label: '密码' },
+  { value: 'sms', label: '验证码' },
+  { value: 'onekey', label: '一键登录' },
+];
 const account = ref('');
 const password = ref('');
 const phone = ref('');

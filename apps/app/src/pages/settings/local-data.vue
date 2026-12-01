@@ -85,6 +85,9 @@ import MxSectionHeader from '../../components/mx-section-header/mx-section-heade
 import MxListRow from '../../components/mx-list-row/mx-list-row.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('本机数据', '查看与清理本机保存的账号、缓存与设备记录。');
 
 type CategoryView = {
   key: StorageCategoryKey;

@@ -1,0 +1,182 @@
+# 56 · 系统性重构 Wave 5 规划：领域能力映射与页面质量统一（2026-12-01）
+
+> **本轮定位**：承接用户「统筹所有可用人员/子智能体/插件技能/工作伙伴/连接器/专家套件/行业工具套件及编辑器能力，结合 13 个领域，对整个项目系统性重构、统一交互体验和页面质量、修复发现的问题、同步远程仓库、生产部署、逐项验证 `mixm.top`、汇报」的指令。
+> **关键原则（先校验，不重复造轮子）**：Wave 1–4、SEO 静态化、生产部署、线上验证、I-5 安全头、头像跨端真机复核**均已完成并入库**（`ea8bc7b` / `4ae81a1` / `e944a07` / `321b9ed`）。本轮只推进 `docs/53` 审计中尚未落地的 **C2–C10 共 66 项页面质量问题**，不动已交付的业务逻辑与路由表。
+
+---
+
+## 1. 前序成果校验（2026-12-01 19:23 实测）
+
+| 项 | 实测 | 结论 |
+| --- | --- | --- |
+| 仓库 | `git status -sb` = `## main...origin/main`，HEAD `321b9ed` | ✅ 干净、双远端齐平 |
+| 双远端 | `origin` = GitHub `afdk1991/MixmAPP`；`gitee` = `mallwm_admin/mim` | ✅ 均已同步 |
+| 页面资产 | `apps/app/src/pages/**/*.vue` = **18 页**；`components/**/*.vue` = **13 个** | ✅ 与 `pages.json` 一一对应 |
+| 基线文档 | `docs/51`(104) / `52`(132) / `53`(179) / `54`(123) / `55`(242) 行 | ✅ 齐备 |
+| 已完成重构 | Wave 2 交易链、Wave 3 账号链 6 页、Wave 4 内容/后台 6 页 | ✅ 12 页重研完成 |
+| 已修缺陷 | 🔴 C1 头像跨端失效（真机复核）、I-1 首页 og:image、I-3 privacy 尾斜杠、I-4 XFO 冲突、I-5 HSTS/CSP | ✅ 全部收口 |
+| 线上 | `www/img/cloud/api.mixm.top` 全 200，六头齐全，本地/生产 vhost md5 一致 | ✅ 生产正常 |
+| **未完成** | `docs/53` §4–§6：**C2 热区 / C3 图片兜底 / C4 订单刷新 / C5 长列表 / C6 后台统一 / C7 平台层 / C8 无障碍 / C9 页面级 SEO / C10 组件治理** | 🔄 **本轮增量** |
+
+---
+
+## 2. 可用能力盘点（真实调用结果）
+
+| 类别 | 明细 | 本轮用途 |
+| --- | --- | --- |
+| 已连接连接器（5） | 腾讯文档、腾讯云 CloudBase、EdgeOne Makers、腾讯会议、ima | 部署链路（EdgeOne/CloudBase 既有实例）、文档协同、知识检索 |
+| MCP 工具链（9+） | `browser`、`cloudbase`、`edgeone-pages`、`genie-baas`、`ima-mcp`、`space-library`、`sheetagent`、`weixinpay`、`agent-mail` | 浏览器渲染验证、云端资源核对、验证数据归档 |
+| 专家套件候选（2） | 「电商设计专家团」（9 大开源电商设计技能：策划/出图/详情页/批量生产/修图）、「B2B 电商运营」（企业客户开发与订单转化） | 电商/营销增长领域的判断依据；按需启用，不强装 |
+| 编辑器技能（100+） | `frontend-design`、`frontend-dev-rules`、`design-ui`、`brand-imc-planning`、`business-writing`、`article-writing-workflow`、`excel-pro`、`workbuddy-sheetagent` 等 | 前端规范、视觉一致性、内容表达、验证表格 |
+| 子智能体通道 | `Agent`（general-purpose / Explore），支持并行、后台与消息回传 | Wave 5 三组页面并行重构 + 独立验证 |
+| 工程基础设施 | `pnpm verify`、`version:check`、`deploy-engine --verify-only`、Edge headless CDP、adb 真机、双远端 git | 全链路门禁、部署、逐项验证 |
+
+---
+
+## 3. 十三个领域能力 × 页面模块映射
+
+> 领域能力不等于新功能堆砌：本项目是五金 B2B 商城，领域能力落到**页面职责边界、状态口径、文案与合规表达**上，不擅自引入新第三方依赖、不新增第三方业务模块。
+
+| # | 领域 | 对应页面模块 | 本轮落地方式 |
+| --- | --- | --- | --- |
+| 1 | 办公管理 | `admin/index`、`settings/local-data` | 后台控件统一 `view.btn` + 三态 + 令牌输入 `mx-ime-pad`；本机存储分类口径不变 |
+| 2 | 金融 | `mall/detail`、`cart/index`、`orders/index` | 价格/库存/订单状态沿用 `mx-product-price`/`mx-product-status` 统一口径，不伪造金额 |
+| 3 | 营销增长 | `index/index` 运营位、搜索、`mall/index` 排序 | 运营图补 `@error` 兜底；排序/筛选热区达 44px |
+| 4 | 电商 | 商城列表/详情/购物车/订单/收藏 主链路 | 统一商品卡、骨架屏、图片兜底、分页与刷新体验 |
+| 5 | 内容创作 | `research/*`、`assistant/index` | 明确 mock/disabled 边界、来源占位说明；聊天记录设上限，不伪造真实检索/回复 |
+| 6 | 教育科研 | `research/index`、`research/detail` | 历史记录分页/触底加载；报告来源占位不渲染假域名 |
+| 7 | 效率工具 | `settings/local-data`、`admin/index` | 统一列表信息行 `mx-list-row`、区块头 `mx-section-header`，减少重复实现 |
+| 8 | 法律政务 | `legal/privacy`、`settings/account-delete`、`error/not-found` | 隐私目录热区、注销二次确认口径、404 兜底；页面级 title/description 合规表达 |
+| 9 | 产品研发 | 全 18 页 + 共享组件层 | `platform.ts` 平台层、`mx-tap-target`、`mx-image`、`mx-skeleton-list`、`mx-mode-tabs` 治理 |
+| 10 | 医疗医药 | `assistant/index`（能力边界） | AI 未开通时明确 disabled，不暗示医疗/专业建议能力 |
+| 11 | 财税支付 | `orders/index`、`cart/index` 结算动作 | 支付/OAuth `off` 口径不变，不伪造支付流程；订单文案与实际刷新能力一致 |
+| 12 | 工程 | 门禁 / 部署 / 验证 | `pnpm verify`、双远端同步、原子发布、curl + CDP 逐项验证 |
+| 13 | 生活休闲 | `index/index`、`me/index` 品牌表达 | 品牌首屏/通行证视觉一致性，主题三态保持现有令牌体系 |
+
+---
+
+## 4. 本轮增量范围（`docs/53` C2–C10）
+
+| 编号 | 严重度 | 问题 | 影响页 | 本轮动作 |
+| --- | --- | --- | --- | --- |
+| C2 | 🟡 | 触控热区 <44px | 7 页 | 沉淀 `.mx-tap-target`（`min-height:44px`）并接入 stepper / mode-tab / toc / theme-opt / brand-ver / pager |
+| C3 | 🟡 | 图片无 `@error` 兜底 | 2 页 | 抽 `mx-image` 组件（lazy-load + `@error` → 占位图标），首页运营位与通行证头像接入 |
+| C4 | 🟡 | 订单页宣称「下拉刷新」但未实现 | 1 页 | 接入 `mx-pull-refresh` 或修正文案为与实际能力一致 |
+| C5 | 🟡 | 长列表无分页/上限 | 3 页 | 收藏/研究历史分页或触底加载；助手聊天记录设上限 |
+| C6 | 🟡 | 后台控件体系不一致、缺三态 | 1 页 | 统一 `view.btn` + `mx-state` + `mx-ime-pad` |
+| C7 | 🟢 | 零条件编译、跨端靠运行时守卫 | 全站 | 新建 `platform.ts`（`isH5/isMp/isApp`）收敛判断，不改动已验证的运行时行为 |
+| C8 | 🟢 | 表单 label 未关联、状态控件无 aria | ~16 页 | `mx-field` 补 label 关联；mode-tab/chip/stepper 补 `aria-pressed`/`aria-checked`/`aria-label` |
+| C9 | 🟢 | 页面级 `document.title` / meta description 缺失 | 18 页 | 新建 `usePageMeta` composable，H5 端按页面设置标题与描述 |
+| C10 | 🟢 | 骨架/表单/tab 重复实现、零引用组件 | 6+ 页 | 抽 `mx-skeleton-list`、`mx-mode-tabs`；复用 `mx-list-row`/`mx-section-header`/`mx-product-price`/`mx-product-status` |
+
+---
+
+## 5. 子智能体分工与文件边界（防冲突）
+
+**共享基础层由主代理先落地**（新增文件，不与任何 worker 冲突）：
+
+| 新增文件 | 用途 |
+| --- | --- |
+| `styles/app-shell.scss` 增量 | `.mx-tap-target` 原子类（44px 热区） |
+| `components/mx-image/mx-image.vue` | 统一图片兜底（C3） |
+| `components/mx-skeleton-list/mx-skeleton-list.vue` | 统一骨架列表（C10） |
+| `components/mx-mode-tabs/mx-mode-tabs.vue` | 模式切换 tabs，含热区与 aria（C2/C8/C10） |
+| `src/platform.ts` | 平台判断层（C7） |
+| `src/composables/use-page-meta.ts` | H5 页面级 title/description（C9） |
+
+**三组 worker 并行**（各自只改分配到的页面文件，禁止改共享层/路由表/配置/package.json）：
+
+| Worker | 领域角色 | 负责页面（8/5/5 页） | 重点 |
+| --- | --- | --- | --- |
+| A · 账号与合规链 | 法律政务 / 效率工具 / 办公管理 | `auth/login`、`auth/register`、`settings/about`、`settings/account-delete`、`settings/local-data`、`legal/privacy`、`error/not-found`、`me/index` | C2 热区、C3 头像兜底、C8 表单 label/aria、C9 页面 meta、C10 组件复用 |
+| B · 电商交易链 | 电商 / 营销增长 / 金融 / 财税支付 | `index/index`、`mall/index`、`mall/detail`、`cart/index`、`orders/index` | C2 热区、C3 运营图、C4 刷新一致性、C8 aria、C9 meta、C10 复用 |
+| C · 内容与后台链 | 内容创作 / 教育科研 / 产品研发 / 医疗医药 / 生活休闲 | `me/favorites`、`research/index`、`research/detail`、`assistant/index`、`admin/index` | C5 长列表/上限、C6 后台统一、C8 aria、C9 meta、C10 复用 |
+
+**硬约束（写进每个 worker 提示）**：
+1. 严格沿用现有框架、目录结构、代码风格；**不引入任何新第三方依赖**。
+2. 不改 `pages.json` / `routes.ts` / `package.json` / `version.json` / `infra/nginx` / `scripts`。
+3. 不改动已交付的业务逻辑与 API 调用；只做交互体验、页面质量、无障碍与组件复用。
+4. 共享层文件由主代理提供，直接按约定 API 使用，不要自行复制实现。
+5. 保留现有三态、深色令牌、`--mx-safe-*` 安全区与 `hover-class="is-press"` 口径。
+
+---
+
+## 6. 验收标准
+
+| 阶段 | 门槛 |
+| --- | --- |
+| 门禁 | `pnpm lint` / `typecheck` / `test`(254+) / `build:api` / `build:h5` 全绿 |
+| 远程 | `origin` + `gitee` 双远端推送确认，`git status -sb` 齐平 |
+| 部署 | `deploy-engine` 原子发布成功，六条线上断言通过；如涉及 vhost 变更则 `nginx -t` + reload + md5 一致 |
+| 线上逐项 | `https://mixm.top/` 域名入口、页面内容、功能可用性、API、数据、图片、SEO、深路由、安全头逐项真实 HTTP 验证 |
+| 渲染 | Edge headless CDP 多页实测：无白屏、无破图、无 CSP 违规、无 JS 异常 |
+| 汇报 | 变更范围 / 部署结果 / 验证发现 / 遗留观察项，结构化交付 |
+
+---
+
+## 6.1 部署前基线实测新发现（curl 盲点）
+
+用真实 HTTP + Edge CDP 渲染采集部署前基线（`.tmp/wave5-baseline.json`），发现一项前序文档只按 HTTP 状态码判定而漏掉的真实缺陷：
+
+| 编号 | 现象 | 根因 | 本轮修复 |
+| --- | --- | --- | --- |
+| 🔴 R1 | `/cart`、`/orders`、`/login`、`/register`、`/about`、`/research`、`/assistant`、`/favorites`、`/me`、`/admin` 等短路径 **HTTP 全 200**，但 CDP 渲染 `textLen=135`（404 兜底页「地址不在路由表内」），用户实际看到空白页 | `pages.json` 注册 `/pages/xxx/index`；构建期 SEO 快照只覆盖 `mall/detail/category/privacy`；短路径经 nginx `try_files` 回退 `index.html` 后命中 `onPageNotFound` → 直接 `reLaunch` 到兜底页 | `App.vue` 新增 `H5_ROUTE_ALIASES`（15 条短路径 → 真实注册路径），在 `onPageNotFound` 内先解析别名再兜底；仅 H5 生效，小程序/App 不受影响 |
+
+> `docs/52` §6 与 `docs/54` §6 的「13 条深路由全 200」属于**HTTP 口径**，不代表页面内容正确；本轮起以 CDP 渲染 `textLen` / DOM 内容作为页面可用性的判定依据。
+
+---
+
+## 7. 与前序文档的交叉核对
+
+- `docs/51` §4.4 完成口径：Wave 2/3/4 已达成；本轮为 **Wave 5 页面质量统一**，不改写已完成的完成口径。
+- `docs/53` C1 已修复并完成真机复核；本轮处理 C2–C10，处理后需回写 `docs/53` 状态，避免文档漂移。
+- `docs/54` §7 遗留观察项中「docs/53 其余 66 项」将在**本轮转为已完成**。
+- `docs/55` 为交付物总索引，本轮结束后需追加 Wave 5 条目。
+
+---
+
+## 8. 本地落地与门禁记录（2026-12-01 22:40 前后）
+
+### 8.1 已落地的共享层
+
+| 文件 | 作用 |
+| --- | --- |
+| `apps/app/src/platform.ts` | H5 / App / 小程序 / unknown 运行时判断与 DOM 能力守卫；不改既有条件编译与运行时真值。 |
+| `apps/app/src/composables/use-page-meta.ts` | H5 页面级 `document.title` 与 `meta[name="description"]`；页面卸载后恢复基线，非 H5 no-op。 |
+| `apps/app/src/components/mx-image/mx-image.vue` | 统一图片懒加载、`@error` 占位、图标/文本兜底与无障碍标签。 |
+| `apps/app/src/components/mx-skeleton-list/mx-skeleton-list.vue` | 统一行/卡片骨架屏，供购物车、订单、收藏、研究历史复用。 |
+| `apps/app/src/components/mx-mode-tabs/mx-mode-tabs.vue` | 登录/注册方式切换 tabs，内置 44px 热区、`tablist`/`tab` 语义与 `aria-selected`。 |
+| `apps/app/src/styles/app-shell.scss` | `.mx-tap-target` 44px 最小触控热区原子类。 |
+
+### 8.2 C2–C10 收口口径
+
+| 编号 | 落地位置与结果 |
+| --- | --- |
+| C2 热区 | 购物车步进器、隐私目录、关于版本隐藏入口、订单分页按钮提升到 44px 量级；`mx-chip` / `mx-mode-tabs` 内置最小热区；通行证主题切换经 `mx-chip` 继承同一热区口径。 |
+| C3 图片兜底 | 首页运营位与通行证头像接入 `mx-image`；失败图片走自有图标/文本占位，不再出现本地破图状态集合散落在页面。 |
+| C4 订单刷新 | 订单页接入 `mx-pull-refresh`，`onPageScroll` 记录滚动位置，下拉触发真实 `load()` 并重设刷新指示；页面不再只写“可下拉刷新”而无实现。 |
+| C5 长列表上限 | 收藏夹、研究历史按 20 条/页渲染并支持触底/按钮加载；助手对话流保留最近 100 条；取数口径仍沿用现有 API 与本地 mock 边界。 |
+| C6 后台控件 | 后台锁态与解锁区内原生 `<button>` 统一替换为 `view.btn` 动作；加载中切“处理中/读取中/查询中/导入中”，保留禁用与 aria；根页挂 `mx-ime-pad`。 |
+| C7 平台层 | 新增 `platform.ts`；App 短路径别名与页面 meta 先经 `canUseDom()` 守卫，不在小程序/App 触碰 `document`。 |
+| C8 无障碍 | `mx-field` 输入/文本域补 `aria-label`；后台、收藏、助手、研究加载更多等动作补 `role="button"` / `aria-label` / `aria-disabled`；模式 tabs 用 `aria-selected`，收藏夹分组用 `role="group"`。 |
+| C9 页面 meta | 17 个页面接入 `usePageMeta`；商品详情继续沿用 `setProductSeo` 的商品标题/描述，避免页面级 composable 覆盖详情 SEO。 |
+| C10 组件治理 | 购物车、订单、收藏、研究历史骨架屏迁移到 `mx-skeleton-list`；登录/注册模式切换迁移到 `mx-mode-tabs`；页面仍负责 API、会话、导航与业务状态，组件不直接发请求。 |
+
+### 8.3 本地门禁（本轮真实执行）
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm lint` | ✅ 规则检查通过。 |
+| `pnpm typecheck` | ✅ `packages/ids`、`packages/contracts`、`apps/app`、`services/api` 通过。 |
+| `pnpm test` | ✅ 29 个测试文件通过、1 个跳过；254 个测试通过、9 个 PostgreSQL 集成用例跳过。 |
+| `pnpm build:api` | ✅ tsup 构建成功。 |
+| `pnpm build:h5` | ✅ uni-app 5.36 编译成功；SEO 完成；325 个静态快照；sitemap 3000 个商品 URL + 84 个分类 URL；H5 产物 4299.3 KB；SW 缓存版本 `mixmapp-shell-0.0.2`。 |
+
+### 8.4 未越界项与遗留观察
+
+- 未新增第三方依赖，未改 `routes.ts`、后端契约、API 调用签名、数据库结构或生产数据。
+- 第三方支付、短信、地图、推送、AI、OAuth 仍以服务端 `/meta` 下发为准；本地实现不伪造真实联调成功。
+- 未再抓取或读取 `https://www.hznzcn.com` 及其镜像/图床；已入库商品保留不动。
+- 本轮本地门禁通过后，生产探针、CDP 多页渲染、破图/控制台错误、登录态交易细节仍需在推送部署后复核。
+- 研究前端仍为本地 mock/占位报告；真实 `/ai/research` 检索、来源与持久化未落地。
+- 已认证会话下的购物车行内勾选/步进/优惠汇总、订单取消/支付发起、收藏夹夹级操作仍待登录态现场验证。

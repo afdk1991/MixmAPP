@@ -13,6 +13,7 @@
         :autocomplete="autocomplete"
         :maxlength="maxlength"
         :auto-height="true"
+        :aria-label="label"
         @input="onInput"
         @confirm="onEnter"
       />
@@ -28,6 +29,7 @@
         :autocomplete="autocomplete"
         :maxlength="maxlength"
         :confirm-type="confirmType"
+        :aria-label="label"
         @input="onInput"
         @confirm="onEnter"
       />

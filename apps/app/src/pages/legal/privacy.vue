@@ -273,6 +273,9 @@ import { onLoad } from '@dcloudio/uni-app';
 import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
 import { PRIVACY_POLICY_VERSION, currentPrivacyConsent, recordPrivacyConsent } from '../../privacy';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('隐私政策与权限说明', '收集范围、权限用途、保留期限与用户权利说明。');
 
 /** gate = 首启同意模式（无返回栏、底部固定同意条）；否则为回看模式 */
 const gate = ref(false);
@@ -515,7 +518,8 @@ function goAccountDelete(): void {
   display: inline-flex;
   align-items: center;
   gap: 10rpx;
-  height: 56rpx;
+  min-height: 88rpx;
+  height: 88rpx;
   padding: 0 18rpx;
   background: $shell;
   border-radius: $r-pill;

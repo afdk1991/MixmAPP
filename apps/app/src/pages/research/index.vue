@@ -43,6 +43,7 @@
             placeholder-class="field-ph"
             maxlength="200"
             :disabled="starting"
+            aria-label="深度研究的问题"
             @confirm="startResearch"
           />
           <view class="rs-qfoot">
@@ -50,6 +51,9 @@
             <view
               class="btn btn--primary rs-start"
               :class="{ 'btn--disabled': starting || !query.trim() }"
+              role="button"
+              aria-label="开始深度研究"
+              :aria-disabled="starting || !query.trim()"
               hover-class="is-press"
               @tap="startResearch"
             >
@@ -64,6 +68,8 @@
               v-for="(sample, i) in samples"
               :key="i"
               class="tag rs-sample"
+              role="button"
+              :aria-label="`填入示例问题：${sample}`"
               hover-class="is-press"
               @tap="useSample(sample)"
             >
@@ -84,15 +90,7 @@
         </view>
         <view class="rule" />
 
-        <view v-if="loading" class="rs-hist-skeleton">
-          <view v-for="i in 2" :key="i" class="rs-skel-row">
-            <view class="mx-skeleton rs-skel-dot" />
-            <view class="rs-skel-lines">
-              <view class="mx-skeleton rs-skel-line" />
-              <view class="mx-skeleton rs-skel-line rs-skel-line--short" />
-            </view>
-          </view>
-        </view>
+        <mx-skeleton-list v-if="loading" type="row" :count="2" />
 
         <mx-state
           v-else-if="error"
@@ -113,7 +111,7 @@
 
         <view v-else class="index-list">
           <view
-            v-for="(task, ti) in history"
+            v-for="(task, ti) in visibleItems"
             :key="task.id"
             class="rs-hist-row"
             hover-class="is-press"
@@ -133,6 +131,12 @@
             </view>
             <text class="index-arrow mono">→</text>
           </view>
+          <view v-if="!noMore" class="hist-foot">
+            <view class="btn btn--ghost btn--sm" role="button" aria-label="加载更多研究记录" hover-class="is-press" @tap="loadMoreHistory">
+              <text>加载更多</text>
+            </view>
+          </view>
+          <text v-else class="hist-foot-note micro mono">已展示全部 {{ history.length }} 条记录</text>
         </view>
       </view>
 
@@ -146,13 +150,17 @@
 </template>
 
 <script setup lang="ts">
-import { onLoad, onPageScroll } from '@dcloudio/uni-app';
-import { ref } from 'vue';
+import { onLoad, onPageScroll, onReachBottom } from '@dcloudio/uni-app';
+import { computed, ref } from 'vue';
 import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
 import MxBar from '../../components/mx-bar/mx-bar.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxPullRefresh from '../../components/mx-pull-refresh/mx-pull-refresh.vue';
+import MxSkeletonList from '../../components/mx-skeleton-list/mx-skeleton-list.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('研究助手', '本地演示的深度研究记录；AI 未开通时不展示研究入口。');
 import { applyMetaThirdParty, metaApi, providerLive } from '../../api/client';
 import { researchApi, researchRelativeTime, type ResearchTask } from '../../api/research';
 
@@ -170,6 +178,23 @@ const history = ref<ResearchTask[]>([]);
 const loading = ref(false);
 const error = ref('');
 const starting = ref(false);
+
+/** 历史记录按页渲染，避免长列表一次铺开；取数口径仍沿用本地研究工厂。 */
+const PAGE_SIZE = 20;
+const visibleCount = ref(PAGE_SIZE);
+const visibleItems = computed(() => history.value.slice(0, visibleCount.value));
+const noMore = computed(() => visibleCount.value >= history.value.length);
+
+function resetHistoryPage(): void {
+  visibleCount.value = PAGE_SIZE;
+}
+
+function loadMoreHistory(): void {
+  if (noMore.value) return;
+  visibleCount.value = Math.min(visibleCount.value + PAGE_SIZE, history.value.length);
+}
+
+onReachBottom(() => loadMoreHistory());
 
 function relativeTime(iso: string): string {
   return researchRelativeTime(iso);
@@ -201,6 +226,7 @@ async function loadHistory(): Promise<void> {
       if (aRank !== bRank) return aRank - bRank;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
+    resetHistoryPage();
   } catch (e) {
     history.value = [];
     const message = e instanceof Error ? e.message : '研究记录加载失败';
@@ -417,6 +443,19 @@ function onShellRefresh(): void {
 
 .index-list {
   margin-top: $sp-3;
+}
+
+.hist-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: $sp-3;
+}
+
+.hist-foot-note {
+  display: block;
+  padding: $sp-2 0;
+  text-align: center;
+  color: $ink-3;
 }
 
 /* 借鉴阅读型产品的「条目卡」：编号 + 主题 + 状态，白卡承载，

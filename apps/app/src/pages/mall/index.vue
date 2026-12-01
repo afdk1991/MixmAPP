@@ -239,6 +239,9 @@ import { onLoad, onPageScroll, onReachBottom, onShow } from '@dcloudio/uni-app';
 import MxPullRefresh from '../../components/mx-pull-refresh/mx-pull-refresh.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxProductCard from '../../components/mx-product-card/mx-product-card.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('商城', '按分类、规格、品牌与材质浏览五金标准件。');
 import type { MallCategoryNodeDto, MallProductDto, MallSpecOptionsDto } from '../../api/mall';
 import {
   fetchMallProductSummary,

@@ -1,5 +1,5 @@
 <template>
-  <view class="page admin-page">
+  <view class="page admin-page mx-ime-pad">
     <mx-bar title="管理后台" />
 
     <!-- ---------- 门禁：未通过令牌校验前整组后台不可见 ---------- -->
@@ -83,7 +83,9 @@
       <!-- ---------- 令牌状态：通过后仅保留切换入口 ---------- -->
       <view class="unlock-bar">
         <text class="hint unlock-hint">管理令牌校验通过 · 服务端管理面已开放</text>
-        <button class="btn btn--ghost btn--sm" @click="lock">切换令牌</button>
+        <view class="btn btn--ghost btn--sm" role="button" aria-label="切换管理令牌" hover-class="is-press" @tap="lock">
+          <text>切换令牌</text>
+        </view>
       </view>
 
       <!-- ---------- 落点档案 ---------- -->
@@ -115,8 +117,12 @@
         </view>
         <text class="hint">热切换，不重启进程。切换前会先建连接并 ping 验证，连不通就不切，旧库继续服务。</text>
         <view class="btn-row">
-          <button class="btn btn--deep btn--block" :loading="loading" @click="switchTo('cloudbase')">切到云 PG</button>
-          <button class="btn btn--ghost btn--block" :loading="loading" @click="switchTo('server')">切到服务器 PG</button>
+          <view class="btn btn--deep btn--block" :class="{ 'btn--disabled': loading }" role="button" aria-label="切换到 CloudBase 云 PG" :aria-disabled="loading" hover-class="is-press" @tap="switchTo('cloudbase')">
+            <text>{{ loading ? '处理中…' : '切到云 PG' }}</text>
+          </view>
+          <view class="btn btn--ghost btn--block" :class="{ 'btn--disabled': loading }" role="button" aria-label="切换到服务器 PG" :aria-disabled="loading" hover-class="is-press" @tap="switchTo('server')">
+            <text>{{ loading ? '处理中…' : '切到服务器 PG' }}</text>
+          </view>
         </view>
       </view>
 
@@ -129,7 +135,9 @@
           </view>
         </view>
         <text class="hint">待支付订单超过 TTL 会被取消并归还库存；这里可以手动触发一次。</text>
-        <button class="btn btn--ghost btn--block" :loading="loading" @click="sweep">立刻扫描</button>
+        <view class="btn btn--ghost btn--block" :class="{ 'btn--disabled': loading }" role="button" aria-label="立刻扫描超时订单" :aria-disabled="loading" hover-class="is-press" @tap="sweep">
+          <text>{{ loading ? '处理中…' : '立刻扫描' }}</text>
+        </view>
         <view v-if="sweepResult" class="row row--last sweep-row">
           <text class="k">本次取消</text>
           <text class="v mono">{{ sweepResult.count }} 单 · TTL {{ sweepResult.ttlMinutes }} 分钟</text>
@@ -146,7 +154,9 @@
         </view>
         <text class="hint">全量渠道状态、缺失配置与运行时开关；缺凭证渠道不可启用，C 类渠道不开放。</text>
         <view class="btn-row">
-          <button class="btn btn--ghost" :loading="oauthLoading" @click="loadOauth">读取渠道</button>
+          <view class="btn btn--ghost" :class="{ 'btn--disabled': oauthLoading }" role="button" aria-label="读取 OAuth 登录渠道" :aria-disabled="oauthLoading" hover-class="is-press" @tap="loadOauth">
+            <text>{{ oauthLoading ? '读取中…' : '读取渠道' }}</text>
+          </view>
         </view>
         <view v-if="oauthSummary" class="row">
           <text class="k">渠道总数</text>
@@ -158,14 +168,18 @@
             <text class="prov-meta mono">{{ p.key }} · {{ PROVIDER_STATUS_TEXT[p.status] }}</text>
             <text v-if="p.reason" class="prov-reason">{{ p.reason }}</text>
           </view>
-          <button
+          <view
             v-if="p.status !== 'unavailable'"
             class="prov-toggle"
             :class="{ 'prov-toggle--on': p.enabled }"
-            @click="toggleProvider(p)"
+            role="switch"
+            :aria-checked="p.enabled"
+            :aria-label="`${p.name} 渠道${p.enabled ? '停用' : '启用'}`"
+            hover-class="is-press"
+            @tap="toggleProvider(p)"
           >
             <text class="prov-toggle-text">{{ p.enabled ? '停用' : '启用' }}</text>
-          </button>
+          </view>
         </view>
       </view>
 
@@ -179,7 +193,9 @@
         </view>
         <text class="hint">同一第三方身份落在多个账号的候选，以及历史合并记录；回滚按合并前快照还原。</text>
         <view class="btn-row">
-          <button class="btn btn--ghost" :loading="mergesLoading" @click="loadMerges">读取合并记录</button>
+          <view class="btn btn--ghost" :class="{ 'btn--disabled': mergesLoading }" role="button" aria-label="读取账号合并记录" :aria-disabled="mergesLoading" hover-class="is-press" @tap="loadMerges">
+            <text>{{ mergesLoading ? '读取中…' : '读取合并记录' }}</text>
+          </view>
         </view>
         <view class="row">
           <text class="k">重复身份候选</text>
@@ -194,13 +210,16 @@
               完成 {{ fmtTime(m.completedAt) }}<text v-if="m.rolledBackAt"> · 已回滚 {{ fmtTime(m.rolledBackAt) }}</text>
             </text>
           </view>
-          <button
+          <view
             v-if="m.status === 'completed' && !m.rolledBackAt"
             class="prov-toggle"
-            @click="rollbackMerge(m)"
+            role="button"
+            :aria-label="`回滚合并记录 ${m.id}`"
+            hover-class="is-press"
+            @tap="rollbackMerge(m)"
           >
             <text class="prov-toggle-text">回滚</text>
-          </button>
+          </view>
         </view>
       </view>
 
@@ -214,8 +233,10 @@
         </view>
         <text class="hint">按用户 ID 查询最近登录会话的设备号、IP 与网络；会话 id 只展示后端下发的哈希前缀。</text>
         <view class="btn-row">
-          <input class="field session-input" placeholder="用户 ID" v-model="sessionUserId" @confirm="loadUserSessions" />
-          <button class="btn btn--ghost" :loading="sessionsLoading" @click="loadUserSessions">查询</button>
+          <input class="field session-input" aria-label="用户 ID" placeholder="用户 ID" v-model="sessionUserId" @confirm="loadUserSessions" />
+          <view class="btn btn--ghost" :class="{ 'btn--disabled': sessionsLoading }" role="button" aria-label="查询用户登录会话" :aria-disabled="sessionsLoading" hover-class="is-press" @tap="loadUserSessions">
+            <text>{{ sessionsLoading ? '查询中…' : '查询' }}</text>
+          </view>
         </view>
 
         <block v-if="latestSession">
@@ -269,7 +290,9 @@
         <mx-field v-model="importFile" label="catalog 文件路径" placeholder="如 tools/.../catalog.json" />
         <mx-field v-model="importBatch" label="批次号（可选）" placeholder="批次标记，留空自动生成" class="import-field" />
         <view class="btn-row">
-          <button class="btn btn--deep btn--block" :loading="importLoading" @click="runImport">触发导入</button>
+          <view class="btn btn--deep btn--block" :class="{ 'btn--disabled': importLoading }" role="button" aria-label="触发目录导入" :aria-disabled="importLoading" hover-class="is-press" @tap="runImport">
+            <text>{{ importLoading ? '导入中…' : '触发导入' }}</text>
+          </view>
         </view>
         <view v-if="importReport" class="row row--last">
           <text class="k">导入报告</text>
@@ -291,6 +314,9 @@ import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxField from '../../components/mx-field/mx-field.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('管理后台', '仅内部令牌校验后可见的数据库落点与运营审计入口。');
 import {
   adminApi,
   ApiError,

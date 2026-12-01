@@ -8,12 +8,7 @@
     </view>
 
     <view class="mode">
-      <mx-chip label="手机号" :active="mode === 'phone'" @select="mode = 'phone'" />
-      <mx-chip label="邮箱" :active="mode === 'email'" @select="mode = 'email'" />
-      <mx-chip label="用户名" :active="mode === 'username'" @select="mode = 'username'" />
-      <!-- internal:start -->
-      <mx-chip label="一键" :active="mode === 'onekey'" @select="mode = 'onekey'" />
-      <!-- internal:end -->
+      <mx-mode-tabs v-model="mode" :options="MODE_OPTIONS" label="注册方式" />
     </view>
 
     <view class="sheet form">
@@ -212,15 +207,24 @@ import {
   recordPrivacyConsent,
   resolvePrivacyConsent,
 } from '../../privacy';
-import MxChip from '../../components/mx-chip/mx-chip.vue';
+import MxModeTabs from '../../components/mx-mode-tabs/mx-mode-tabs.vue';
 import MxField from '../../components/mx-field/mx-field.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxSectionHeader from '../../components/mx-section-header/mx-section-header.vue';
 import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('注册通行证', '创建 MixmAPP 通行证，分配唯一公民编号。');
 
 const H5 = typeof window !== 'undefined';
 
 const mode = ref<'phone' | 'email' | 'username' | 'onekey'>('phone');
+const MODE_OPTIONS: Array<{ value: typeof mode.value; label: string }> = [
+  { value: 'phone', label: '手机号' },
+  { value: 'email', label: '邮箱' },
+  { value: 'username', label: '用户名' },
+  { value: 'onekey', label: '一键' },
+];
 const phone = ref('');
 const code = ref('');
 const email = ref('');

@@ -5,7 +5,7 @@
     <view class="brand">
       <text class="brand-word">MixmAPP</text>
       <view class="brand-meta">
-        <text class="brand-ver mono" @tap="secretTap">V{{ APP_VERSION }}</text>
+        <text class="brand-ver mono" role="button" aria-label="版本号隐藏入口" hover-class="is-press" @tap="secretTap">V{{ APP_VERSION }}</text>
         <text class="brand-env mono">ENV · {{ envText }}</text>
       </view>
       <text class="brand-lede">uni-app 单码多端 · 内置发号中心</text>
@@ -92,6 +92,9 @@ import { goTo } from '../../navigation';
 import MxSectionHeader from '../../components/mx-section-header/mx-section-header.vue';
 import MxListRow from '../../components/mx-list-row/mx-list-row.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('关于与能力', '服务端能力开关、运行环境、版本与本机信息。');
 
 type MetaInfo = {
   env: string;
@@ -251,6 +254,9 @@ async function reloadMeta(): Promise<void> {
 }
 
 .brand-ver {
+  display: inline-flex;
+  align-items: center;
+  min-height: 88rpx;
   font-size: $fs-micro;
   letter-spacing: 1rpx;
   color: $on-deep;

@@ -113,15 +113,30 @@
 
         <view class="avatar-row">
           <view class="avatar">
-            <image v-if="avatarPreview" class="avatar-img" :src="avatarPreview" mode="aspectFill" />
+            <mx-image
+              v-if="avatarPreview"
+              class="avatar-img"
+              :src="avatarPreview"
+              mode="aspectFill"
+              fallback-icon="user"
+              label="用户头像"
+            />
             <view v-else class="avatar-mark">
               <mx-icon name="user" :size="56" tone="brand" />
             </view>
           </view>
           <view class="avatar-actions">
-            <button class="btn btn--ghost btn--sm btn--block" :loading="avatarUploading" hover-class="is-press" @tap="pickAvatar">
+            <view
+              class="btn btn--ghost btn--sm btn--block"
+              :class="{ 'btn--disabled': avatarUploading }"
+              role="button"
+              aria-label="更换头像"
+              :aria-disabled="avatarUploading"
+              hover-class="is-press"
+              @tap="pickAvatar"
+            >
               <text class="btn-text">{{ avatarUploading ? '上传中…' : '更换头像' }}</text>
-            </button>
+            </view>
             <text class="hint">JPG / PNG / WebP，≤ 5MB；未配置云存储时落到本机存储回退。</text>
             <text v-if="avatarError" class="mx-field-error">{{ avatarError }}</text>
           </view>
@@ -393,6 +408,10 @@ import MxSectionHeader from '../../components/mx-section-header/mx-section-heade
 import MxListRow from '../../components/mx-list-row/mx-list-row.vue';
 import MxField from '../../components/mx-field/mx-field.vue';
 import MxChip from '../../components/mx-chip/mx-chip.vue';
+import MxImage from '../../components/mx-image/mx-image.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('通行证', '账号资料、绑定方式、订单入口与主题偏好。');
 
 /* 主题三态：默认「跟随系统」，与历史行为一致；手动选择由 theme.ts 持久化。 */
 const THEME_OPTIONS: Array<{ key: ThemePref; label: string }> = [

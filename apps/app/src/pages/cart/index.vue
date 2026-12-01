@@ -11,16 +11,7 @@
       </view>
     </view>
 
-    <view v-if="loading" class="loading">
-      <view v-for="i in 2" :key="i" class="line-sk">
-        <view class="mx-skeleton thumb-sk" />
-        <view class="sk-col">
-          <view class="mx-skeleton line-w" />
-          <view class="mx-skeleton line-n" />
-          <view class="mx-skeleton line-s" />
-        </view>
-      </view>
-    </view>
+    <mx-skeleton-list v-if="loading" type="row" :count="2" />
 
     <mx-state
       v-else-if="error"
@@ -409,6 +400,10 @@ import { goTo } from '../../navigation';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
+import MxSkeletonList from '../../components/mx-skeleton-list/mx-skeleton-list.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('购物车', '查看已选商品、规格数量与结算信息。');
 
 /** 图片加载失败的封面：记住 URL，避免同一张坏图反复重试。 */
 const brokenCovers = ref<Set<string>>(new Set());
@@ -1475,8 +1470,10 @@ onShow(() => {
 }
 
 .step {
-  width: 80rpx;
-  height: 72rpx;
+  width: 88rpx;
+  min-width: 88rpx;
+  min-height: 88rpx;
+  height: 88rpx;
   border: 1rpx solid $paper-3;
   border-radius: $r-pill;
   background: $shell;

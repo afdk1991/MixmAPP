@@ -112,6 +112,16 @@
   height: calc(var(--mx-safe-top) + var(--mx-app-head-h));
 }
 
+/* ---------- 触控热区（docs/53 C2）----------
+ * 审计发现 stepper / mode-tab / toc / theme-opt / brand-ver / pager 等 7 页
+ * 可点击区域不足 44px。统一原子类，挂到这些控件上即可，不改各自布局语义；
+ * 用 min-height/min-width 而非固定 height，避免撑破卡片与网格排版。 */
+.mx-tap-target {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+}
+
 /* ---------- 按压反馈（WebView 无系统 ripple，用等效的按下态）----------
  * 已有 hover-class="is-press" 的控件继续用；列表项 / 卡片优先挂 .mx-tap，
  * 按下时给底色 + 轻微下沉，抬起即恢复，避免「点了没反应」。 */

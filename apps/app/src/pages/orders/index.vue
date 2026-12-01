@@ -1,6 +1,7 @@
 <template>
   <view class="page">
     <mx-bar title="我的订单" />
+    <mx-pull-refresh :refreshing="shellRefreshing" :scroll-top="pageScrollTop" @refresh="onShellRefresh">
     <view class="head">
       <text class="eyebrow">ORDERS</text>
       <text class="sub mono">
@@ -19,13 +20,7 @@
       />
     </scroll-view>
 
-    <view v-if="loading" class="loading">
-      <view v-for="i in 2" :key="i" class="sheet ticket-sk">
-        <view class="mx-skeleton tk-head" />
-        <view class="mx-skeleton tk-line" />
-        <view class="mx-skeleton tk-line tk-short" />
-      </view>
-    </view>
+    <mx-skeleton-list v-if="loading" type="row" :count="2" />
 
     <mx-state
       v-else-if="error"
@@ -154,12 +149,13 @@
       </view>
       <text class="micro mono">订单与库存以服务端为准 · 下拉刷新可重新加载</text>
     </view>
+    </mx-pull-refresh>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onPageScroll } from '@dcloudio/uni-app';
 import type { OrderDto } from '@mixmapp/contracts';
 import { mallApi, integrationsApi, providerState } from '../../api/client';
 import { ROUTES } from '../../routes';
@@ -168,6 +164,11 @@ import { showDangerModal } from '../../modal';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxChip from '../../components/mx-chip/mx-chip.vue';
+import MxPullRefresh from '../../components/mx-pull-refresh/mx-pull-refresh.vue';
+import MxSkeletonList from '../../components/mx-skeleton-list/mx-skeleton-list.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('我的订单', '查看订单状态、支付进度与售后信息。');
 
 const orders = ref<OrderDto[]>([]);
 const loading = ref(false);
@@ -185,6 +186,20 @@ const pageSize = 20;
 const total = ref<number | null>(null);
 /** 内联展开详情的订单号（不新建页面，复用列表已带的完整 OrderDto）。 */
 const expandedNo = ref('');
+const shellRefreshing = ref(false);
+const pageScrollTop = ref(0);
+
+onPageScroll(({ scrollTop }) => {
+  pageScrollTop.value = scrollTop;
+});
+
+function onShellRefresh(): void {
+  if (shellRefreshing.value) return;
+  shellRefreshing.value = true;
+  void load().finally(() => {
+    shellRefreshing.value = false;
+  });
+}
 
 const STATUS_TABS: Array<{ value: '' | OrderDto['status']; label: string }> = [
   { value: '', label: '全部' },
@@ -695,7 +710,11 @@ onLoad((options) => {
 }
 
 .pager-btn {
-  padding: 8rpx 24rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  padding: 0 24rpx;
   background: $shell;
   border: 1rpx solid $paper-3;
   border-radius: $r-control;

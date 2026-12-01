@@ -139,7 +139,16 @@
               hover-class="is-press"
               @tap="openAd(ad)"
             >
-              <image v-if="ad.image" class="spot-img" :src="ad.image" mode="aspectFill" lazy-load />
+              <mx-image
+                v-if="ad.image"
+                class="spot-img"
+                :src="ad.image"
+                mode="aspectFill"
+                lazy-load
+                fallback-icon="bag"
+                fallback-text="推荐图"
+                :label="`推荐图：${ad.title}`"
+              />
               <view class="spot-body">
                 <view class="spot-top">
                   <text class="spot-badge mono">{{ ad.badge }}</text>
@@ -432,6 +441,10 @@ import MxBar from '../../components/mx-bar/mx-bar.vue';
 import MxPullRefresh from '../../components/mx-pull-refresh/mx-pull-refresh.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxProductCard from '../../components/mx-product-card/mx-product-card.vue';
+import MxImage from '../../components/mx-image/mx-image.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('首页', '工业标准件、规格检索与商城推荐；手机网页与安卓端同步。');
 import type { MallCategoryDto, MallProductDto } from '../../api/mall';
 import { PAGE_SIZE_OPTIONS } from '@mixmapp/contracts';
 import type {

@@ -179,6 +179,9 @@ import MxField from '../../components/mx-field/mx-field.vue';
 import MxListRow from '../../components/mx-list-row/mx-list-row.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
+import { usePageMeta } from '../../composables/use-page-meta';
+
+usePageMeta('注销账号', '确认账号注销方式与数据级联删除后果。');
 
 const METHOD_ORDER: AccountDeletionMethod[] = ['password', 'sms', 'device'];
 

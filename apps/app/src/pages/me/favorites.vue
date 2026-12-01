@@ -7,27 +7,32 @@
     </view>
 
     <!-- 收藏夹切换：默认夹带「默认」角标；切换即重新拉条目 -->
-    <scroll-view v-if="folders.length" scroll-x class="folders">
-      <mx-chip
-        v-for="folder in folders"
-        :key="folder.id"
-        :label="folder.name"
-        :active="folder.id === activeId"
-        @select="selectFolder(folder.id)"
-      >
-        <text class="folder-count mono">{{ folder.itemCount }}</text>
-        <view v-if="folder.isDefault && !folder.name.includes('默认')" class="folder-flag">
-          <text class="folder-flag-text mono">默认</text>
-        </view>
-      </mx-chip>
-    </scroll-view>
+    <!-- 外层 view 承载 group/aria-label，mx-chip 自身已带 aria-pressed 表示选中态 -->
+    <view v-if="folders.length" role="group" aria-label="收藏夹筛选">
+      <scroll-view scroll-x class="folders">
+        <mx-chip
+          v-for="folder in folders"
+          :key="folder.id"
+          :label="folder.name"
+          :active="folder.id === activeId"
+          @select="selectFolder(folder.id)"
+        >
+          <text class="folder-count mono">{{ folder.itemCount }}</text>
+          <view v-if="folder.isDefault && !folder.name.includes('默认')" class="folder-flag">
+            <text class="folder-flag-text mono">默认</text>
+          </view>
+        </mx-chip>
+      </scroll-view>
+    </view>
 
     <!-- 夹级操作：新建 / 设默认 / 重命名 / 复制 / 删除 / 清空（默认夹不可删） -->
     <view v-if="activeFolder" class="ops">
-      <view class="btn btn--ghost btn--sm op" hover-class="is-press" @tap="askCreate">新建夹</view>
+      <view class="btn btn--ghost btn--sm op" role="button" aria-label="新建收藏夹" hover-class="is-press" @tap="askCreate">新建夹</view>
       <view
         v-if="!activeFolder.isDefault"
         class="btn btn--ghost btn--sm op"
+        role="button"
+        aria-label="将当前收藏夹设为默认"
         hover-class="is-press"
         @tap="askSetDefault"
       >
@@ -36,34 +41,30 @@
       <view
         v-if="!activeFolder.isDefault"
         class="btn btn--ghost btn--sm op"
+        role="button"
+        aria-label="重命名当前收藏夹"
         hover-class="is-press"
         @tap="askRename"
       >
         重命名
       </view>
-      <view class="btn btn--ghost btn--sm op" hover-class="is-press" @tap="askCopy">复制收藏夹</view>
+      <view class="btn btn--ghost btn--sm op" role="button" aria-label="复制当前收藏夹" hover-class="is-press" @tap="askCopy">复制收藏夹</view>
       <view
         v-if="!activeFolder.isDefault"
         class="btn btn--ghost btn--sm op"
+        role="button"
+        aria-label="删除当前收藏夹"
         hover-class="is-press"
         @tap="askDelete"
       >
         删除夹
       </view>
-      <view class="btn btn--ghost btn--sm op" hover-class="is-press" @tap="askClear">
+      <view class="btn btn--ghost btn--sm op" role="button" aria-label="清空当前收藏夹" hover-class="is-press" @tap="askClear">
         {{ busy === 'clear' ? '清空中…' : '清空' }}
       </view>
     </view>
 
-    <view v-if="loading" class="loading">
-      <view v-for="i in 2" :key="i" class="sheet fav-sk">
-        <view class="mx-skeleton sk-cover" />
-        <view class="sk-body">
-          <view class="mx-skeleton sk-line" />
-          <view class="mx-skeleton sk-line sk-short" />
-        </view>
-      </view>
-    </view>
+    <mx-skeleton-list v-if="loading" :count="2" type="row" />
 
     <mx-state
       v-else-if="error"
@@ -80,12 +81,12 @@
       title="这个收藏夹还是空的"
       text="去商品详情页点「收藏商品」就会出现在这里。"
     >
-      <view class="btn btn--deep empty-btn" hover-class="is-press" @tap="goMall">去商城</view>
+      <view class="btn btn--deep empty-btn" role="button" aria-label="去商城浏览商品" hover-class="is-press" @tap="goMall">去商城</view>
     </mx-state>
 
     <view v-else class="list">
-      <view v-for="item in items" :key="item.id" class="sheet fav">
-        <view class="fav-cover" :style="tintOf(item)" hover-class="is-press" @tap="openDetail(item)">
+      <view v-for="item in visibleItems" :key="item.id" class="sheet fav">
+        <view class="fav-cover" :style="tintOf(item)" role="button" :aria-label="`查看「${item.title}」商品详情`" hover-class="is-press" @tap="openDetail(item)">
           <image
             v-if="coverOf(item)"
             class="fav-cover-img"
@@ -99,20 +100,32 @@
           </view>
         </view>
         <view class="fav-body">
-          <text class="fav-title" hover-class="is-press" @tap="openDetail(item)">{{ item.title }}</text>
+          <text class="fav-title" role="button" :aria-label="`查看「${item.title}」商品详情`" hover-class="is-press" @tap="openDetail(item)">{{ item.title }}</text>
           <view class="fav-foot">
             <text v-if="item.available" class="fav-price mono">¥{{ price(item.priceFen) }}<text v-if="item.unit" class="fav-unit"> / {{ item.unit }}</text></text>
             <text v-else class="fav-off mono">商品已下架</text>
             <view class="fav-actions">
-              <view class="fav-remove" hover-class="is-press" @tap="askMove(item)">
+              <view class="fav-remove" role="button" :aria-label="`把「${item.title}」移动到其它收藏夹`" hover-class="is-press" @tap="askMove(item)">
                 <text class="fav-remove-text mono">移动</text>
               </view>
-              <view class="fav-remove" hover-class="is-press" @tap="askRemove(item)">
+              <view class="fav-remove" role="button" :aria-label="`从收藏夹移除「${item.title}」`" hover-class="is-press" @tap="askRemove(item)">
                 <text class="fav-remove-text mono">移除</text>
               </view>
             </view>
           </view>
         </view>
+      </view>
+      <!-- C5：触底 / 按钮分页，沿用商城 PAGE_SIZE + noMore + loadMore 口径 -->
+      <view class="list-foot">
+        <view
+          v-if="!noMore"
+          class="btn btn--ghost btn--sm load-more"
+          role="button"
+          aria-label="加载更多收藏"
+          hover-class="is-press"
+          @tap="loadMore"
+        >加载更多</view>
+        <text v-else class="micro mono">已展示全部 {{ items.length }} 件收藏</text>
       </view>
     </view>
 
@@ -124,21 +137,42 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import type { FavoriteFolderDto, FavoriteItemDto } from '@mixmapp/contracts';
 import { mallApi, productCover, coverTint } from '../../api/client';
+import { usePageMeta } from '../../composables/use-page-meta';
 import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
 import { showDangerModal } from '../../modal';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 import MxChip from '../../components/mx-chip/mx-chip.vue';
+import MxSkeletonList from '../../components/mx-skeleton-list/mx-skeleton-list.vue';
+
+usePageMeta('我的收藏', '按收藏夹管理已收藏的商品，价格以商品页实时价为准。');
 
 const folders = ref<FavoriteFolderDto[]>([]);
 const items = ref<FavoriteItemDto[]>([]);
 const activeId = ref('');
 const loading = ref(false);
 const error = ref('');
+
+/** C5：接口一次性下发全量条目，这里只按页渲染，避免长列表一次铺开（取数口径不变）。 */
+const PAGE_SIZE = 20;
+const visibleCount = ref(PAGE_SIZE);
+const visibleItems = computed(() => items.value.slice(0, visibleCount.value));
+const noMore = computed(() => visibleCount.value >= items.value.length);
+
+function resetPage(): void {
+  visibleCount.value = PAGE_SIZE;
+}
+
+function loadMore(): void {
+  if (noMore.value) return;
+  visibleCount.value = Math.min(visibleCount.value + PAGE_SIZE, items.value.length);
+}
+
+onReachBottom(() => loadMore());
 /** 正在进行的夹级操作：set-default / copy / clear，用于按钮态与防重 */
 const busy = ref('');
 /** 取图失败的封面，退回自有占位图标（色值 cover 不能直接塞进 image） */
@@ -207,10 +241,12 @@ async function loadFolders(): Promise<void> {
 async function loadItems(): Promise<void> {
   if (!activeId.value) {
     items.value = [];
+    resetPage();
     return;
   }
   const list = await mallApi.listFavoriteItems(activeId.value);
   items.value = Array.isArray(list) ? list : [];
+  resetPage();
 }
 
 async function loadAll(): Promise<void> {
@@ -667,34 +703,15 @@ onShow(() => {
   color: $ink-4;
 }
 
-/* ---------- 骨架 / 空态 ---------- */
-.fav-sk {
+/* ---------- 分页 / 空态 ---------- */
+.list-foot {
   display: flex;
-  padding: $sp-3;
-  margin-bottom: $sp-3;
-  border-radius: $r-card;
+  justify-content: center;
+  padding: $sp-2 0 $sp-3;
 }
 
-.sk-cover {
-  width: 160rpx;
-  height: 160rpx;
-  border-radius: $r-sm;
-}
-
-.sk-body {
-  flex: 1;
-  margin-left: $sp-3;
-  padding-top: 8rpx;
-}
-
-.sk-line {
-  height: 26rpx;
-  width: 82%;
-}
-
-.sk-short {
-  width: 44%;
-  margin-top: 20rpx;
+.load-more {
+  min-width: 240rpx;
 }
 
 .empty-btn {
