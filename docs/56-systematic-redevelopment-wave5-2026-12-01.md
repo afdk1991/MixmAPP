@@ -329,3 +329,43 @@
 - 本轮为本地门禁与静态语义/热区收口，未重新执行已认证会话现场链路；第三方生产渠道凭据缺口与 `disabled/off/console/dev` 保守口径不变。
 - 研究本地 mock 占位、生产库迁移 `0024/0025` 只读复核、SSG 覆盖率、GitLab 镜像、Gitee Go 发布、Pages/GHCR 自动触发、Android 上架密钥等边界沿用 §9.4 与 `docs/50`。
 - 文档回写见 `docs/53` 附录 D；代码提交 `8433302`、文档提交 `49da910`，推送后工作流与生产探针复核结果见 §11.2.1。
+
+---
+
+## 12. Wave 8 补遗：长文本溢出 / 窄屏响应式与死样式复核清理（2026-12-02）
+
+> **定位**：Wave 7 全站控件语义与热区收口后，做第四轮低风险排版治理。**不新增页面、不改 API 契约、路由表、Store 契约、第三方依赖、会话逻辑或生产数据**；只补 flex 子项防撑破的 `min-width:0`，并复核清理被共享组件取代的旧版残留死样式。
+
+### 12.1 改动清单
+
+| 文件 | 收口内容 |
+| --- | --- |
+| `pages/auth/register.vue` | 同意书长文本容器补 `min-width:0`，避免长词挤破窄屏。 |
+| `pages/mall/index.vue` | 搜索输入框容器补 `min-width:0`；删除旧商品卡封面/名称/规格/价格/询价/状态徽章整段、旧 chip 计数死样式；骨架占位复用类保留。 |
+| `pages/me/index.vue` | 验证码输入框容器补 `min-width:0`。 |
+| `pages/settings/account-delete.vue` | 后果说明、保留项容器补 `min-width:0`。 |
+| `pages/mall/detail.vue` | 规格值、富化规格值、产地值容器补 `min-width:0`；删除旧 meta 行、旧吸底栏 `bar-*` 整段死样式（现底栏由 `detail-bar__*` 承担）。 |
+| `pages/research/detail.vue` | 报告标题、要点文本容器补 `min-width:0`。 |
+| `pages/research/index.vue` | 删除旧骨架类残留（现骨架由共享 `mx-skeleton-list` 承担）。 |
+| `pages/index/index.vue` | 精选信息区容器补 `min-width:0`；删除旧精选卡封面/名称/规格/价格/询价、旧封面角标与加购圆钮段（真实卡已改由 `mx-product-card` 渲染）及对应桌面媒体查询残留。 |
+| `components/mx-product-card/mx-product-card.vue` | 删除旧状态包裹类死样式。 |
+
+### 12.2 本地门禁记录
+
+| 门禁 | 结果 |
+| --- | --- |
+| `pnpm lint` | ✅ 规则检查通过 |
+| `pnpm typecheck` | ✅ `ids` / `contracts` / `app` / `api` 通过 |
+| `pnpm test` | ✅ 29 文件通过 / 1 跳过；**254 通过 / 9 跳过**（PostgreSQL 集成用例无本地库跳过，口径同基线） |
+| `pnpm build:api` | ✅ tsup 构建成功 |
+| `pnpm build:h5` | ✅ uni-app 5.36 编译成功；SEO 完成；325 静态快照（详情 300 / 分类 24 / 商城 1）；sitemap 3000 商品 + 84 分类；产物约 **4287.1 KB**；SW 版本 `mixmapp-shell-0.0.2`；注入 API `https://api.mixm.top/mixmapp/api/v1`、媒体 `https://img.mixm.top` |
+
+### 12.2.1 推送后工作流与生产探针
+
+> 提交、推送与工作流/生产探针复核结果在推送完成后回填。
+
+### 12.3 边界与未覆盖项
+
+- 死样式删除口径：扫描脚本仅作候选线索，删除任一候选类前在该文件模板段（含 `:class` 拼接变体）人工 grep 复核命中数；0 命中且非骨架/变体基类才删除。嵌套后代选择器、动态拼接类名、数字/单位 token 造成的脚本误报，以及 JS 运行时注入的 `App.vue` 备案/浮动按钮类均保留。
+- 本轮未重新执行已认证会话现场链路；第三方生产渠道凭据缺口与 `disabled/off/console/dev` 保守口径不变；研究本地 mock 占位、生产库迁移 `0024/0025` 只读复核、SSG 覆盖率、GitLab 镜像、Gitee Go 发布、Pages/GHCR 自动触发、Android 上架密钥等边界沿用 §9.4 与 `docs/50`。
+- 文档回写见 `docs/53` 附录 E。
