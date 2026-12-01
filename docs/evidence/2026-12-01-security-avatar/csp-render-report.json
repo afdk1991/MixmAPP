@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-12-01T10:53:48.090Z",
+  "browser": "Microsoft Edge headless (CDP)",
+  "pages": [
+    {
+      "label": "www 首页",
+      "url": "https://www.mixm.top/",
+      "cspViolations": [],
+      "consoleErrors": [
+        "error/network: Failed to load resource: the server responded with a status of 401 ()",
+        "error/network: Failed to load resource: the server responded with a status of 401 ()"
+      ],
+      "networkFailures": [],
+      "exceptions": [],
+      "dom": {
+        "title": "MixmAPP 五金商城",
+        "url": "https://www.mixm.top/",
+        "textLen": 3379,
+        "imgTotal": 25,
+        "imgBroken": 0,
+        "imgLoaded": 25,
+        "scriptCount": 7,
+        "styleCount": 8,
+        "hasProductText": true,
+        "bodyBg": "rgb(244, 244, 241)",
+        "sampleText": "MixmAPP\n首页\n商城\n购物车\n通行证\n下拉刷新\nINDUSTRIAL HARDWARE\n工业标准件，按规格快速找货\n分类、规格与项目号检索贯通手机网页与安卓端；账号、购物车和订单在各端同步。\n8 个类目\n规格检索\n多端通用\n浏览商城\n搜名称、规格或项目号\n搜索\n多个词用空格分开，顺序不限\n项目号记得不全，输前 6"
+      },
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\csp-render-1.png",
+      "eventCount": 347
+    },
+    {
+      "label": "www 商城列表",
+      "url": "https://www.mixm.top/mall",
+      "cspViolations": [],
+      "consoleErrors": [
+        "error/network: Failed to load resource: the server responded with a status of 401 ()",
+        "error/network: Failed to load resource: the server responded with a status of 401 ()"
+      ],
+      "networkFailures": [],
+      "exceptions": [],
+      "dom": {
+        "title": "商城 · 五金标准件在线采购 · MixmAPP 五金商城",
+        "url": "https://www.mixm.top/mall",
+        "textLen": 2745,
+        "imgTotal": 24,
+        "imgBroken": 0,
+        "imgLoaded": 24,
+        "scriptCount": 7,
+        "styleCount": 8,
+        "hasProductText": true,
+        "bodyBg": "rgb(244, 244, 241)",
+        "sampleText": "MixmAPP\n商城\n首页\n商城\n购物车\n通行证\n下拉刷新\nMIXMAPP STORE\n共 18101 件 · 已加载 20 件\n购物车\n→\n搜商品 / 规格\n搜索\n商品分类\n全部商品\n›\n分类\n不限\n女装\nEG螺丝类\n男装\nEGM螺丝类\n汽车螺丝类\n手工具类\n膨胀类\n成品刀刃具类\n18101 ITEMS · 综合\n综"
+      },
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\csp-render-2.png",
+      "eventCount": 229
+    },
+    {
+      "label": "www 商品详情",
+      "url": "https://www.mixm.top/mall/detail/egl-110001030004",
+      "cspViolations": [],
+      "consoleErrors": [
+        "error/network: Failed to load resource: the server responded with a status of 401 ()"
+      ],
+      "networkFailures": [],
+      "exceptions": [],
+      "dom": {
+        "title": "EG 12.9级公制内六角圆柱头螺丝 M3-0.5x4 · MixmAPP 五金商城",
+        "url": "https://www.mixm.top/mall/detail/egl-110001030004",
+        "textLen": 653,
+        "imgTotal": 10,
+        "imgBroken": 0,
+        "imgLoaded": 10,
+        "scriptCount": 9,
+        "styleCount": 7,
+        "hasProductText": true,
+        "bodyBg": "rgb(244, 244, 241)",
+        "sampleText": "‹\nMixmAPP\n商品详情\n首页\n商城\n购物车\n通行证\nEG\nNO. EGL-1100\nCATALOG\nEG螺丝类 / EG-12.9级内六角圆柱头类 / 12.9级内六角\nEG 12.9级公制内六角圆柱头螺丝 M3-0.5x4\nM3-0.5x4 · 12.9 · ML40Cr · 发黑 · 全牙 · DIN912\n"
+      },
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\csp-render-3.png",
+      "eventCount": 195
+    },
+    {
+      "label": "www 我的(头像上传所在页)",
+      "url": "https://www.mixm.top/pages/me/index",
+      "cspViolations": [],
+      "consoleErrors": [
+        "error/network: Failed to load resource: the server responded with a status of 401 ()"
+      ],
+      "networkFailures": [],
+      "exceptions": [],
+      "dom": {
+        "title": "我的通行证 · MixmAPP 五金商城",
+        "url": "https://www.mixm.top/pages/me/index",
+        "textLen": 316,
+        "imgTotal": 4,
+        "imgBroken": 0,
+        "imgLoaded": 4,
+        "scriptCount": 7,
+        "styleCount": 10,
+        "hasProductText": true,
+        "bodyBg": "rgb(244, 244, 241)",
+        "sampleText": "MixmAPP\n通行证\n首页\n商城\n购物车\n通行证\nINTERSTELLAR FEDERATION\nNO PASS\n未领取通行证\n登录已有通行证，或注册即签发星际联邦通行证，并分配唯一的 MixmAPP 公民编号。\n登录已有通行证\n创建新的通行证\n浏览\n未登录也可浏览商城与查看说明。\n去商城\n商品 · 结算 · 订单\n"
+      },
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\csp-render-4.png",
+      "eventCount": 159
+    },
+    {
+      "label": "cloud 兼容入口",
+      "url": "https://cloud.mixm.top/",
+      "cspViolations": [],
+      "consoleErrors": [
+        "error/network: Failed to load resource: the server responded with a status of 401 ()",
+        "error/network: Failed to load resource: the server responded with a status of 401 ()"
+      ],
+      "networkFailures": [],
+      "exceptions": [],
+      "dom": {
+        "title": "MixmAPP 五金商城",
+        "url": "https://cloud.mixm.top/",
+        "textLen": 3379,
+        "imgTotal": 25,
+        "imgBroken": 0,
+        "imgLoaded": 25,
+        "scriptCount": 7,
+        "styleCount": 8,
+        "hasProductText": true,
+        "bodyBg": "rgb(244, 244, 241)",
+        "sampleText": "MixmAPP\n首页\n商城\n购物车\n通行证\n下拉刷新\nINDUSTRIAL HARDWARE\n工业标准件，按规格快速找货\n分类、规格与项目号检索贯通手机网页与安卓端；账号、购物车和订单在各端同步。\n8 个类目\n规格检索\n多端通用\n浏览商城\n搜名称、规格或项目号\n搜索\n多个词用空格分开，顺序不限\n项目号记得不全，输前 6"
+      },
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\csp-render-5.png",
+      "eventCount": 312
+    }
+  ]
+}

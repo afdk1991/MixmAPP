@@ -1,0 +1,164 @@
+{
+  "generatedAt": "2026-12-01T11:05:51.755Z",
+  "method": "CDP 真实触摸手势 + 选图注入",
+  "devices": [
+    {
+      "label": "真机 vivo V2339A",
+      "pageUrl": "https://localhost/pages/me/index",
+      "steps": [
+        {
+          "name": "hook",
+          "data": {
+            "already": true,
+            "count": 2
+          }
+        },
+        {
+          "name": "通行证按钮点击",
+          "data": {
+            "ok": true,
+            "tag": "UNI-VIEW",
+            "cls": "mx-nav-item mx-nav-item--on"
+          }
+        },
+        {
+          "name": "导航后状态",
+          "data": {
+            "href": "https://localhost/pages/me/index",
+            "textLen": 967,
+            "hasAvatarBtn": true,
+            "hasMeSection": true
+          }
+        },
+        {
+          "name": "更换头像按钮点击",
+          "data": {
+            "ok": true,
+            "tag": "UNI-BUTTON",
+            "cls": "btn btn--ghost btn--sm btn--block"
+          }
+        },
+        {
+          "name": "chooseImage 调用证据",
+          "data": {
+            "inputs": 3,
+            "calls": [
+              {
+                "accept": "image/*",
+                "multiple": false
+              },
+              {
+                "accept": "image/*",
+                "multiple": false
+              },
+              {
+                "accept": "image/*",
+                "multiple": false
+              }
+            ],
+            "fileInputsInDom": 1
+          }
+        },
+        {
+          "name": "注入选图",
+          "data": {
+            "ok": true,
+            "fileName": "avatar-e2e.png",
+            "size": 70,
+            "type": "image/png",
+            "inputAccept": "image/*"
+          }
+        }
+      ],
+      "network": [
+        {
+          "phase": "request",
+          "method": "OPTIONS",
+          "url": "https://api.mixm.top/mixmapp/api/v1/storage/presign"
+        },
+        {
+          "phase": "request",
+          "method": "POST",
+          "url": "https://api.mixm.top/mixmapp/api/v1/storage/presign"
+        },
+        {
+          "phase": "response",
+          "status": 204,
+          "url": "https://api.mixm.top/mixmapp/api/v1/storage/presign"
+        },
+        {
+          "phase": "response",
+          "status": 401,
+          "url": "https://api.mixm.top/mixmapp/api/v1/storage/presign"
+        }
+      ],
+      "result": {
+        "href": "https://localhost/pages/me/index",
+        "hasToastSuccess": false,
+        "hasUploading": false,
+        "errorText": "",
+        "avatarPreviewSrc": "",
+        "textTail": "615391125504\n注册时间\n2026/11/16 18:07:30\n入口\n常用购物、助手与设置入口。\n去商城\n挑商品 · 看分类\n购物车\n已选商品与结算\n通行证订单\n下单后看进度\n收藏夹\n商品与分类整理\n隐私政策与权限说明\n收集范围 · 权限用途 · 你的权利\n›\n关于与能力\n能力矩阵与版本\n›\n退出登录\n显示与外观\n主题偏好保存在本机。\n跟随系统\n浅色\n深色\n跟随系统 · 当前系统为浅色。\n苏ICP备2025161175号-2\n苏公网安备32072202010511号\n首页\n商城\n购物车\n通行证\n↓\n到底"
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 ()"
+      ],
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\avatar-e2e-9335.png"
+    },
+    {
+      "label": "模拟器 Pixel7 API37",
+      "pageUrl": "https://localhost/pages/me/index",
+      "steps": [
+        {
+          "name": "hook",
+          "data": {
+            "already": true,
+            "count": 0
+          }
+        },
+        {
+          "name": "通行证按钮点击",
+          "data": {
+            "ok": true,
+            "tag": "UNI-VIEW",
+            "cls": "mx-nav-item mx-nav-item--on"
+          }
+        },
+        {
+          "name": "导航后状态",
+          "data": {
+            "href": "https://localhost/pages/me/index",
+            "textLen": 316,
+            "hasAvatarBtn": false,
+            "hasMeSection": false
+          }
+        },
+        {
+          "name": "更换头像按钮点击",
+          "data": {
+            "ok": false,
+            "error": "not found"
+          }
+        },
+        {
+          "name": "注入选图",
+          "data": {
+            "ok": false,
+            "error": "chooseImage 未创建 file input"
+          }
+        }
+      ],
+      "network": [],
+      "result": {
+        "href": "https://localhost/pages/me/index",
+        "hasToastSuccess": false,
+        "hasUploading": false,
+        "errorText": "",
+        "avatarPreviewSrc": "",
+        "textTail": "行证，或注册即签发星际联邦通行证，并分配唯一的 MixmAPP 公民编号。\n登录已有通行证\n创建新的通行证\n浏览\n未登录也可浏览商城与查看说明。\n去商城\n商品 · 结算 · 订单\n›\n设备与网络\n登录后查看设备与网络\n›\n隐私政策与权限说明\n收集范围 · 权限用途 · 你的权利\n›\n关于与能力\n能力矩阵与版本\n›\n显示与外观\n主题偏好保存在本机。\n跟随系统\n浅色\n深色\n跟随系统 · 当前系统为浅色。\n苏ICP备2025161175号-2\n苏公网安备32072202010511号\n首页\n商城\n购物车\n通行证\n↓\n到底"
+      },
+      "consoleErrors": [],
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\avatar-e2e-9334.png"
+    }
+  ]
+}

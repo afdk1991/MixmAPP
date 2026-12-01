@@ -82,3 +82,6 @@ probe-output.txt
 
 # 富化工具的本地产出报告（源码入库，out 目录重跑生成）
 /tools/product-enrichment/out/
+
+# 本地 vhost 回滚备份（不入库，保留在本机）
+*.pre-i5.bak

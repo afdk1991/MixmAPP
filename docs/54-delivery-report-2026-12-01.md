@@ -110,12 +110,14 @@
 | I-2 size 分页口径 | 提示 | 契约口径，非缺陷 |
 | I-3 privacy 尾斜杠 | 低 | ✅ 已修复并部署上线 |
 | I-4 API XFO 冲突 | 中 | ✅ 值冲突已消除（生产 vhost 同步 DENY）；残留同值重复见 §5 |
-| I-5 www/img 缺 HSTS/CSP/Permissions-Policy | 低 | 未处理：CSP 需结合 uni-app 内联脚本评估渐进启用，列为后续加固 |
-| docs/53 C1 头像跨端 | 🔴 | ✅ 代码已修；非 H5 端待真机复核 |
+| I-5 www/img 缺 HSTS/CSP/Permissions-Policy | 低 | ✅ 已修复并部署（2026-12-01 追加轮次）：`www`/`img`/`cloud` 三域补齐 6 头，收敛 cloud 生产漂移，CDP 实测补放行 `cdn.dcloud.net.cn` 后 CSP 违规清零，详见 `docs/55` §6.1 |
+| docs/53 C1 头像跨端 | 🔴 | ✅ 代码已修 **且已完成 vivo 真机端侧复核**：`uni.chooseImage` 真实创建 file input、`fetch(blob:)` 读字节、发出 `/storage/presign`；真机会话缺失导致 401，非代码缺陷，详见 `docs/55` §6.2 |
 | docs/53 其余 66 项（热区<44px / 图片兜底 / 长列表分页 / aria 等） | 🟡🟢 | 审计建议，未纳入本轮改动范围，列为后续 P1/P2 |
 
 ## 8. 总体结论
 
 **系统性重构、远程同步、生产部署、线上验证全部完成。** 12 个页面完成 Wave 3/4 重研（统一共享组件与交互状态），1 个 P0 跨端缺陷与 2 处 SEO 问题修复；全量门禁 5/5 全绿；双远端同步完成；CI 三条全绿并完成生产原子发布；`mixm.top` 域名/API/数据/图片/SEO/深路由逐项验证通过。生产站点对外服务正常，版本 v0.0.2 / production。
 
-交付物：提交 `4ae81a1`、`docs/51`(矩阵)、`docs/52`(深度验证)、`docs/53`(页面审计)、`docs/54`(本报告)、`.workbuddy/memory/2026-12-01.md`。
+交付物：提交 `4ae81a1`、`e944a07`、`docs/51`(矩阵)、`docs/52`(深度验证)、`docs/53`(页面审计)、`docs/54`(本报告)、`.workbuddy/memory/2026-12-01.md`。
+
+> 后续追加轮次（2026-12-01 晚）：本报告的 I-5 与 C1 两项已收口，全部交付文档统一汇总于 `docs/55-consolidated-delivery-report-2026-12-01.md`。

@@ -1,0 +1,478 @@
+{
+  "generatedAt": "2026-12-01T11:01:53.711Z",
+  "method": "Android WebView CDP + 真实手势触发",
+  "devices": [
+    {
+      "label": "真机 vivo V2339A (10AE3Y0LGQ0018Z)",
+      "port": 9335,
+      "pageUrl": "https://localhost/",
+      "probe": {
+        "href": "https://localhost/",
+        "title": "MixmAPP 五金商城",
+        "apiBase": "https://api.mixm.top/mixmapp/api/v1",
+        "mediaBase": "https://img.mixm.top",
+        "hasUni": "object",
+        "hasChooseImage": "undefined",
+        "hasGetFS": "undefined",
+        "textLen": 3405,
+        "textSample": "下拉刷新\nMixmAPP\nINDUSTRIAL HARDWARE\n工业标准件，按规格快速找货\n分类、规格与项目号检索贯通手机网页与安卓端；账号、购物车和订单在各端同步。\n8 个类目\n规格检索\n多端通用\n浏览商城\n搜名称、规格或项目号\n搜索\n多个词用空格分开，顺序不限\n项目号记得不全，输前 6 位也能找\n规格可省螺纹距：M6x8 也能搜到\n大小写、全角半角都不影响\n商城\n购物车\n订单\n通行证\n已登录\nMixmAPP-036S-Y6PD-R000-0\nQA 页脚验收\n编号、绑定方式与账号资料\n→\n推荐看看\n3 条\n逛商城\n01\n按类目挑，一层层往下看\n从大类进，再看细分规格\n→\n搜索\n02\n名称没记全，也能搜到\n规格、项目号都能当关键词\n→\n账号\n03\n登录后，购物车和订单跟着你\n手机和电脑用同一个账号\n→\n大家常逛\n件数多的在前，点一下直接看\nEG螺丝类\n5999 件\n成品刀刃具类\n5851 件\nEGM螺丝类\n2248 件\n羽绒服\n584 件\n套装/套裙\n528 件\n短外套\n455 件\n01\n商品列表\n按类找货\n共 8 类\n一级分类\n点一下先在首页看这一类，进商城还能继续细分\n00\n全部商品\n18,101 件\n01\n女装\n2879 件\n02\nEG螺丝类\n5999 件\n03\n男装\n495 件\n04\nEGM螺丝类\n2248 件\n05\n汽车螺丝类\n163 件\n06\n手工具类\n244 件\n07\n膨胀类\n215 件\n08\n成品刀刃具类\n5851 件\n全部商品\n共 18101 件\n排序\n综合\n价格 ↑\n价格 ↓\nEG\n+\nEG 12.9级公制内六角圆柱头螺丝 M3-0.5x4\nEG螺丝类 /",
+        "clickables": [
+          {
+            "tag": "UNI-APP",
+            "txt": "下拉刷新\nMixmAPP\nINDUSTRIAL HARD",
+            "cls": "uni-app--showtabbar"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新\nMixmAPP\nINDUSTRIAL HARD",
+            "cls": "halo"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新\nMixmAPP\nINDUSTRIAL HARD",
+            "cls": "page page--wide home"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP首页商城购物车通行证",
+            "cls": "mx-bar-wrap mx-bar-wrap--desktop-only"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP首页商城购物车通行证",
+            "cls": "mx-app-head mx-bar"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP首页商城购物车通行证",
+            "cls": "mx-app-head__inner mx-bar-row"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-bar-brand"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-logo mx-logo--sm mx-logo--ink"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-logo-mark"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "首页商城购物车通行证",
+            "cls": "mx-nav"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "首页",
+            "cls": "mx-nav-item mx-nav-item--on"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "商城",
+            "cls": "mx-nav-item"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "购物车",
+            "cls": "mx-nav-item"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "通行证",
+            "cls": "mx-nav-item"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新\nMixmAPP\nINDUSTRIAL HARD",
+            "cls": "mx-pull"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新",
+            "cls": "mx-pull__indicator mx-pull__indicator--rest"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新",
+            "cls": "mx-pull__inner"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP\nINDUSTRIAL HARDWARE\n",
+            "cls": "mx-pull__content"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "home-head"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "home-head__inner"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "home-head__brand"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-logo mx-logo--sm mx-logo--ink"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-logo-mark"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "INDUSTRIAL HARDWARE\n工业标准件，按规",
+            "cls": "body"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "INDUSTRIAL HARDWARE\n工业标准件，按规",
+            "cls": "home-hero"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "INDUSTRIAL HARDWARE\n工业标准件，按规",
+            "cls": "home-hero__main"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "8 个类目\n规格检索\n多端通用",
+            "cls": "home-hero__chips"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "浏览商城",
+            "cls": "home-hero__actions"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "浏览商城",
+            "cls": "btn btn--deep btn--sm"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "搜名称、规格或项目号\n搜索",
+            "cls": "search search--home"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "搜索",
+            "cls": "search-go"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "多个词用空格分开，顺序不限\n项目号记得不全，输前 6 位",
+            "cls": "search-hint"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "商城\n购物车\n订单\n通行证",
+            "cls": "quick"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "商城\n购物车\n订单\n通行证",
+            "cls": "quick-grid"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "商城",
+            "cls": "quick-cell"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "购物车",
+            "cls": "quick-cell"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "订单",
+            "cls": "quick-cell"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "通行证",
+            "cls": "quick-cell"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "已登录\nMixmAPP-036S-Y6PD-R000-0",
+            "cls": "passcard"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "已登录\nMixmAPP-036S-Y6PD-R000-0",
+            "cls": "passcard__main"
+          }
+        ]
+      },
+      "blobFetch": {
+        "ok": true,
+        "byteLength": 14,
+        "type": "image/jpeg",
+        "urlScheme": "blob"
+      },
+      "uploadProbe": {
+        "ok": true,
+        "status": 404,
+        "body": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"未找到请求的资源\",\"requestId\":\"47a9c649-c9d0-457f-a499-7f951248147e\"}}"
+      },
+      "chooseImage": {
+        "ok": false,
+        "error": "uni.chooseImage 不可用"
+      },
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\webview-9335.png",
+      "consoleErrors": [],
+      "apiRequests": []
+    },
+    {
+      "label": "模拟器 Pixel7 API37 (emulator-5554)",
+      "port": 9334,
+      "pageUrl": "https://localhost/",
+      "probe": {
+        "href": "https://localhost/",
+        "title": "MixmAPP 五金商城",
+        "apiBase": "https://api.mixm.top/mixmapp/api/v1",
+        "mediaBase": "https://img.mixm.top",
+        "hasUni": "object",
+        "hasChooseImage": "undefined",
+        "hasGetFS": "undefined",
+        "textLen": 3379,
+        "textSample": "下拉刷新\nMixmAPP\nINDUSTRIAL HARDWARE\n工业标准件，按规格快速找货\n分类、规格与项目号检索贯通手机网页与安卓端；账号、购物车和订单在各端同步。\n8 个类目\n规格检索\n多端通用\n浏览商城\n搜名称、规格或项目号\n搜索\n多个词用空格分开，顺序不限\n项目号记得不全，输前 6 位也能找\n规格可省螺纹距：M6x8 也能搜到\n大小写、全角半角都不影响\n商城\n购物车\n订单\n通行证\n未登录\n登录或注册\n30 秒完成，手机电脑通用\n→\n推荐看看\n3 条\n逛商城\n01\n按类目挑，一层层往下看\n从大类进，再看细分规格\n→\n搜索\n02\n名称没记全，也能搜到\n规格、项目号都能当关键词\n→\n账号\n03\n登录后，购物车和订单跟着你\n手机和电脑用同一个账号\n→\n大家常逛\n件数多的在前，点一下直接看\nEG螺丝类\n5999 件\n成品刀刃具类\n5851 件\nEGM螺丝类\n2248 件\n羽绒服\n584 件\n套装/套裙\n528 件\n短外套\n455 件\n01\n商品列表\n按类找货\n共 8 类\n一级分类\n点一下先在首页看这一类，进商城还能继续细分\n00\n全部商品\n18,101 件\n01\n女装\n2879 件\n02\nEG螺丝类\n5999 件\n03\n男装\n495 件\n04\nEGM螺丝类\n2248 件\n05\n汽车螺丝类\n163 件\n06\n手工具类\n244 件\n07\n膨胀类\n215 件\n08\n成品刀刃具类\n5851 件\n全部商品\n共 18101 件\n排序\n综合\n价格 ↑\n价格 ↓\nEG\n+\nEG 12.9级公制内六角圆柱头螺丝 M3-0.5x4\nEG螺丝类 / EG-12.9级内六角圆柱头类 / 12.9级内六",
+        "clickables": [
+          {
+            "tag": "UNI-APP",
+            "txt": "下拉刷新\nMixmAPP\nINDUSTRIAL HARD",
+            "cls": "uni-app--showtabbar"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新\nMixmAPP\nINDUSTRIAL HARD",
+            "cls": "halo"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新\nMixmAPP\nINDUSTRIAL HARD",
+            "cls": "page page--wide home"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP首页商城购物车通行证",
+            "cls": "mx-bar-wrap mx-bar-wrap--desktop-only"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP首页商城购物车通行证",
+            "cls": "mx-app-head mx-bar"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP首页商城购物车通行证",
+            "cls": "mx-app-head__inner mx-bar-row"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-bar-brand"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-logo mx-logo--sm mx-logo--ink"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-logo-mark"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "首页商城购物车通行证",
+            "cls": "mx-nav"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "首页",
+            "cls": "mx-nav-item mx-nav-item--on"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "商城",
+            "cls": "mx-nav-item"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "购物车",
+            "cls": "mx-nav-item"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "通行证",
+            "cls": "mx-nav-item"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新\nMixmAPP\nINDUSTRIAL HARD",
+            "cls": "mx-pull"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新",
+            "cls": "mx-pull__indicator mx-pull__indicator--rest"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "下拉刷新",
+            "cls": "mx-pull__inner"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP\nINDUSTRIAL HARDWARE\n",
+            "cls": "mx-pull__content"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "home-head"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "home-head__inner"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "home-head__brand"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-logo mx-logo--sm mx-logo--ink"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "MixmAPP",
+            "cls": "mx-logo-mark"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "INDUSTRIAL HARDWARE\n工业标准件，按规",
+            "cls": "body"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "INDUSTRIAL HARDWARE\n工业标准件，按规",
+            "cls": "home-hero"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "INDUSTRIAL HARDWARE\n工业标准件，按规",
+            "cls": "home-hero__main"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "8 个类目\n规格检索\n多端通用",
+            "cls": "home-hero__chips"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "浏览商城",
+            "cls": "home-hero__actions"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "浏览商城",
+            "cls": "btn btn--deep btn--sm"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "搜名称、规格或项目号\n搜索",
+            "cls": "search search--home"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "搜索",
+            "cls": "search-go"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "多个词用空格分开，顺序不限\n项目号记得不全，输前 6 位",
+            "cls": "search-hint"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "商城\n购物车\n订单\n通行证",
+            "cls": "quick"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "商城\n购物车\n订单\n通行证",
+            "cls": "quick-grid"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "商城",
+            "cls": "quick-cell"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "购物车",
+            "cls": "quick-cell"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "订单",
+            "cls": "quick-cell"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "通行证",
+            "cls": "quick-cell"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "未登录\n登录或注册\n30 秒完成，手机电脑通用\n→",
+            "cls": "passcard"
+          },
+          {
+            "tag": "UNI-VIEW",
+            "txt": "未登录\n登录或注册\n30 秒完成，手机电脑通用",
+            "cls": "passcard__main"
+          }
+        ]
+      },
+      "blobFetch": {
+        "ok": true,
+        "byteLength": 14,
+        "type": "image/jpeg",
+        "urlScheme": "blob"
+      },
+      "uploadProbe": {
+        "ok": true,
+        "status": 404,
+        "body": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"未找到请求的资源\",\"requestId\":\"c6b986fc-b1a9-42a4-bb03-1a8d3fbf951e\"}}"
+      },
+      "chooseImage": {
+        "ok": false,
+        "error": "uni.chooseImage 不可用"
+      },
+      "screenshot": "F:\\合并项目\\MixmAPP\\.tmp\\webview-9334.png",
+      "consoleErrors": [],
+      "apiRequests": []
+    }
+  ]
+}
