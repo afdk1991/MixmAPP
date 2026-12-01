@@ -262,6 +262,17 @@
 | `pnpm build:api` | ✅ tsup 构建成功 |
 | `pnpm build:h5` | ✅ uni-app 5.36 编译成功；SEO 完成；325 静态快照；sitemap 3000 商品 + 84 分类；产物约 **4292.9 KB**；SW 版本 `mixmapp-shell-0.0.2`；注入 API `https://api.mixm.top/mixmapp/api/v1`、媒体 `https://img.mixm.top` |
 
+### 10.2.1 推送后工作流与生产探针（提交 `9302883`）
+
+| 工作流 / 探针 | 实测 |
+| --- | --- |
+| CI run `46682043590` | `completed / success`；规则、类型、迁移、单元测试、真实 PG 集成、API/H5 构建、健康检查、小程序构建、产物上传全绿。 |
+| Deploy run `46682043421` | `completed / success`；API+H5 原子发布 job `142766733939`，发布后版本断言、meta/healthz/站点健康校验通过。 |
+| Android run `46682043374` | `completed / success`。 |
+| 生产探针 | `healthz=ok`、`meta.version=0.0.2`、`env=production`。 |
+| 双远端 | 本地、GitHub `origin/main`、Gitee `gitee/main` 均为 `93028830fe4bfdfdeb6186fe6dd1ad1e1b8c1ecb`。 |
+| 非阻断注解 | Node.js 20 deprecated，相关 actions 被强制跑在 Node.js 24；与前序一致，不阻断本次发布。 |
+
 ### 10.3 边界与未覆盖项
 
 - 本轮为本地门禁与静态语义/热区收口，**未重新执行已认证会话现场链路**：购物车行内勾选、步进、包装换算、失效行、三层优惠汇总、提交订单；订单取消/支付发起；收藏夹夹级操作，仍按 §9.4 既有边界，待登录态与真实凭据到位后单独复核。
