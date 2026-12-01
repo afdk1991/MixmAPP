@@ -278,3 +278,43 @@
 - 本轮为本地门禁与静态语义/热区收口，**未重新执行已认证会话现场链路**：购物车行内勾选、步进、包装换算、失效行、三层优惠汇总、提交订单；订单取消/支付发起；收藏夹夹级操作，仍按 §9.4 既有边界，待登录态与真实凭据到位后单独复核。
 - 第三方生产渠道（支付、短信、地图、推送、AI、OAuth）凭据缺口与 `disabled/off/console/dev` 保守口径不变；研究本地 mock 占位、生产库迁移 `0024/0025` 只读复核、GitLab 镜像、Gitee Go 发布、Pages/GHCR 自动触发、Android 上架密钥等边界沿用 §9.4 与 `docs/50`。
 - 提交：`733f048`（代码）；文档回写见 `docs/53` 附录 C。
+
+---
+
+## 11. Wave 7 补遗：全站剩余控件语义与热区收口（2026-12-01）
+
+> **定位**：Wave 6 交易链收口后，对全站其余可点控件做第三轮低风险加固。**不新增页面、不改 API 契约、路由表、第三方依赖、会话逻辑或生产数据**；只补无障碍语义与最小触控热区，不重排页面骨架。
+
+### 11.1 改动清单
+
+| 文件 | 收口内容 |
+| --- | --- |
+| `components/mx-product-card/mx-product-card.vue` | 整卡 `role="button"` + 标题 `aria-label`；收藏/加购/询价/锁定登录补 `role="button"`/`aria-label`/`aria-pressed`；收藏、加购圆形按钮热区对齐 88rpx（44px）。 |
+| `components/mx-state/mx-state.vue` | 动作按钮补 `role="button"` 与 `aria-label`。 |
+| `pages/auth/login.vue` | 验证码按钮、隐私入口、OAuth 渠道按钮补 `role="button"`/`aria-label`/`aria-disabled`；验证码热区对齐 88rpx。 |
+| `pages/auth/register.vue` | 验证码按钮、同意复选框 `role="checkbox"`/`aria-checked`、同意内链 `role="link"`、游客按钮、OAuth 按钮补语义；验证码/游客入口热区对齐 88rpx。 |
+| `pages/index/index.vue` | 品牌标、购物车、快捷磁贴、通行证卡、运营位、热门/分类 chip、搜索与清空按钮、分类空态入口补 `role="button"`/`aria-label`/`aria-pressed`。 |
+| `pages/mall/index.vue` | 购物车、搜索、分类入口、分类/筛选 chip、排序、每页条数、抽屉遮罩/返回/层级项补 `role="button"`/`aria-label`/`aria-pressed`。 |
+| `pages/cart/index.vue` | 清空购物车、空态去逛逛补 `role="button"`/`aria-label`。 |
+| `pages/orders/index.vue` | 空态去商城、去支付、取消订单补 `role="button"`/`aria-label`/`aria-disabled`。 |
+| `pages/research/index.vue`、`pages/research/detail.vue` | 历史记录行 `role="button"`/`aria-label`；错误态返回记录补 `role="button"`/`aria-label`。 |
+| `pages/settings/account-delete.vue` | 验证码按钮、设备确认按钮补 `role="button"`/`aria-label`/`aria-disabled`；验证码热区对齐 88rpx。 |
+| `pages/admin/index.vue` | 读取落点、记住令牌按钮补 `role="button"`/`aria-label`/`aria-disabled`。 |
+| `pages/legal/privacy.vue` | 目录项、两条内链、门禁双按钮补 `role="button"`/`role="link"`/`aria-label`。 |
+| `pages/me/index.vue`、`pages/error/not-found.vue` | 资料刷新重试、404 返回上一页补 `role="button"`/`aria-label`。 |
+
+### 11.2 本地门禁记录
+
+| 门禁 | 结果 |
+| --- | --- |
+| `pnpm lint` | ✅ 规则检查通过 |
+| `pnpm typecheck` | ✅ `ids` / `contracts` / `app` / `api` 通过 |
+| `pnpm test` | ✅ 29 文件通过 / 1 跳过；**254 通过 / 9 跳过**（PostgreSQL 集成用例无本地库跳过，口径同基线） |
+| `pnpm build:api` | ✅ tsup 构建成功 |
+| `pnpm build:h5` | ✅ uni-app 5.36 编译成功；SEO 完成；325 静态快照（详情 300 / 分类 24 / 商城 1）；sitemap 3000 商品 + 84 分类；产物约 **4296.7 KB**；SW 版本 `mixmapp-shell-0.0.2`；注入 API `https://api.mixm.top/mixmapp/api/v1`、媒体 `https://img.mixm.top` |
+
+### 11.3 边界与未覆盖项
+
+- 本轮为本地门禁与静态语义/热区收口，未重新执行已认证会话现场链路；第三方生产渠道凭据缺口与 `disabled/off/console/dev` 保守口径不变。
+- 研究本地 mock 占位、生产库迁移 `0024/0025` 只读复核、SSG 覆盖率、GitLab 镜像、Gitee Go 发布、Pages/GHCR 自动触发、Android 上架密钥等边界沿用 §9.4 与 `docs/50`。
+- 文档回写见 `docs/53` 附录 D；代码提交与推送后工作流/生产探针复核结果另记于本节后续小节。
