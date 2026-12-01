@@ -6,7 +6,7 @@
       <text class="sub mono">
         {{ cart.items.length ? `${availableQuantity} 件可结算 · ${cart.items.length} 个商品` : 'EMPTY' }}
       </text>
-      <view v-if="cart.items.length" class="head-clear" hover-class="is-press" @tap="askClearCart">
+      <view v-if="cart.items.length" class="head-clear" role="button" aria-label="清空购物车" hover-class="is-press" @tap="askClearCart">
         <text class="head-clear-text mono">清空购物车</text>
       </view>
     </view>
@@ -28,7 +28,7 @@
       title="购物车还是空的"
       text="去商城挑点喜欢的东西吧。"
     >
-      <view class="btn btn--deep empty-btn" hover-class="is-press" @tap="goMall">去逛逛</view>
+      <view class="btn btn--deep empty-btn" role="button" aria-label="去商城逛逛" hover-class="is-press" @tap="goMall">去逛逛</view>
     </mx-state>
 
     <block v-else>

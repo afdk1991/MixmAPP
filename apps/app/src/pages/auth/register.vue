@@ -35,6 +35,9 @@
           <view
             class="code-btn"
             :class="{ 'code-btn--off': counting || sending }"
+            role="button"
+            aria-label="获取短信验证码"
+            :aria-disabled="(counting || sending) || undefined"
             hover-class="is-press"
             @tap="sendCode"
           >
@@ -113,13 +116,21 @@
       <mx-state v-if="error" variant="error" :text="error" />
 
       <!-- 隐私同意：注册提交前必须勾选；未勾选点提交会被拦下并高亮 -->
-      <view class="consent" :class="{ 'consent--error': consentError }" hover-class="is-press" @tap="toggleConsent">
+      <view
+        class="consent"
+        :class="{ 'consent--error': consentError }"
+        role="checkbox"
+        :aria-checked="consent"
+        aria-label="同意《隐私政策与权限说明》"
+        hover-class="is-press"
+        @tap="toggleConsent"
+      >
         <view class="consent-box" :class="{ 'consent-box--on': consent }">
           <text v-if="consent" class="consent-tick mono">✓</text>
         </view>
         <view class="consent-text">
           <text class="consent-line">我已阅读并同意</text>
-          <text class="consent-link" @tap.stop="openPrivacy">《隐私政策与权限说明》</text>
+          <text class="consent-link" role="link" aria-label="打开《隐私政策与权限说明》" @tap.stop="openPrivacy">《隐私政策与权限说明》</text>
           <text class="consent-line">（版本 {{ privacyVersion }}），授权按说明处理我的账号与设备信息。</text>
         </view>
       </view>
@@ -134,6 +145,9 @@
       <view
         class="guest-btn"
         :class="{ 'btn--disabled': submitting }"
+        role="button"
+        aria-label="游客身份进入"
+        :aria-disabled="submitting || undefined"
         hover-class="is-press"
         @tap="guestStart"
       >
@@ -150,6 +164,8 @@
           v-for="p in visibleProviders"
           :key="p.key"
           class="oauth-btn"
+          role="button"
+          :aria-label="`使用 ${p.label} 注册或登录`"
           hover-class="is-press"
           @tap="oauthLogin(p)"
         >
@@ -524,7 +540,7 @@ async function oauthLogin(provider: OAuthProviderOption): Promise<void> {
 
 .code-btn {
   margin-left: 14rpx;
-  height: 72rpx;
+  min-height: 88rpx;
   padding: 0 24rpx;
   border-radius: $r-control;
   background: $brand-deep;
@@ -641,7 +657,7 @@ async function oauthLogin(provider: OAuthProviderOption): Promise<void> {
   display: flex;
   align-items: center;
   margin-top: $sp-3;
-  height: 72rpx;
+  min-height: 88rpx;
   padding: 0 $sp-1;
 }
 

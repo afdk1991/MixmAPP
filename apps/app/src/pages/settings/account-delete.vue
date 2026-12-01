@@ -92,6 +92,9 @@
             <view
               class="code-btn"
               :class="{ 'code-btn--off': counting || sending }"
+              role="button"
+              aria-label="获取短信验证码"
+              :aria-disabled="(counting || sending) || undefined"
               hover-class="is-press"
               @tap="sendCode"
             >
@@ -120,6 +123,9 @@
           <view
             class="btn btn--ghost btn--sm device-challenge"
             :class="{ 'btn--disabled': challengeReady }"
+            role="button"
+            aria-label="确认本机为最近登录设备"
+            :aria-disabled="challengeReady || undefined"
             hover-class="is-press"
             @tap="requestChallenge"
           >
@@ -506,7 +512,7 @@ function mapError(e: unknown): string {
 
 .code-btn {
   margin-left: 14rpx;
-  height: 72rpx;
+  min-height: 88rpx;
   padding: 0 24rpx;
   border-radius: $r-control;
   background: $brand-deep;

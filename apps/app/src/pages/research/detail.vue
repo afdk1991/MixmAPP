@@ -31,7 +31,7 @@
       action-text="重新加载"
       @action="reloadTask"
     >
-      <view class="btn btn--ghost empty-btn" hover-class="is-press" @tap="backToList">返回研究记录</view>
+      <view class="btn btn--ghost empty-btn" role="button" aria-label="返回研究记录" hover-class="is-press" @tap="backToList">返回研究记录</view>
     </mx-state>
 
     <mx-state

@@ -51,7 +51,7 @@
 
         <view v-if="refreshError" class="mx-deep-error">
           <text class="mx-deep-error__text mono">资料未能刷新 · {{ refreshError }}</text>
-          <view class="mx-deep-error__action" hover-class="is-press" @tap="reload">
+          <view class="mx-deep-error__action" role="button" aria-label="重试" hover-class="is-press" @tap="reload">
             <text class="mx-deep-error__action-text mono">重试</text>
           </view>
         </view>

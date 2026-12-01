@@ -28,12 +28,15 @@
           <view
             class="btn btn--deep gate-btn"
             :class="{ 'btn--disabled': gateLoading || !token.trim() }"
+            role="button"
+            aria-label="读取后台落点"
+            :aria-disabled="(gateLoading || !token.trim()) || undefined"
             hover-class="is-press"
             @tap="refresh"
           >
             <text>读取落点</text>
           </view>
-          <view class="btn btn--ghost gate-btn" hover-class="is-press" @tap="saveToken">
+          <view class="btn btn--ghost gate-btn" role="button" aria-label="记住管理令牌" hover-class="is-press" @tap="saveToken">
             <text>记住令牌</text>
           </view>
         </view>

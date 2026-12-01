@@ -11,6 +11,8 @@
       v-if="actionText"
       class="mx-state__action"
       :class="{ 'mx-state__action--ghost': actionKind === 'ghost' }"
+      role="button"
+      :aria-label="actionText"
       hover-class="is-press"
       @tap="onAction"
     >

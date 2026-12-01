@@ -32,7 +32,7 @@
     />
 
     <mx-state v-else-if="orders.length === 0" variant="empty" title="还没有订单" text="下单后可在这里查看进度。">
-      <view class="btn btn--deep empty-btn" hover-class="is-press" @tap="goMall">去商城</view>
+      <view class="btn btn--deep empty-btn" role="button" aria-label="去商城" hover-class="is-press" @tap="goMall">去商城</view>
     </mx-state>
 
     <view v-else class="list">
@@ -115,6 +115,9 @@
             v-if="order.status === 'pending'"
             class="btn btn--primary btn--sm pay-btn"
             :class="{ 'btn--disabled': paying === order.orderNo }"
+            role="button"
+            :aria-label="`支付订单 ${order.orderNo}`"
+            :aria-disabled="paying === order.orderNo || undefined"
             hover-class="is-press"
             @tap="pay(order)"
           >
@@ -124,6 +127,9 @@
             v-if="canCancel(order)"
             class="btn btn--ghost btn--sm cancel-btn"
             :class="{ 'btn--disabled': cancelling === order.orderNo }"
+            role="button"
+            :aria-label="`取消订单 ${order.orderNo}`"
+            :aria-disabled="cancelling === order.orderNo || undefined"
             hover-class="is-press"
             @tap="askCancel(order)"
           >

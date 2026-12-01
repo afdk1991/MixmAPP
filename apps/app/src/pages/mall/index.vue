@@ -9,7 +9,7 @@
           <text class="eyebrow">MIXMAPP STORE</text>
           <text class="count mono">共 {{ totalCount ?? products.length }} 件 · 已加载 {{ products.length }} 件</text>
         </view>
-        <view class="cart-btn" hover-class="is-press" @tap="goCart">
+        <view class="cart-btn" role="button" aria-label="购物车" hover-class="is-press" @tap="goCart">
           <text class="cart-text">购物车</text>
           <text v-if="cartBadgeText" class="cart-badge mono">{{ cartBadgeText }}</text>
           <text class="cart-arrow mono">→</text>
@@ -31,13 +31,13 @@
           @input="onKeywordInput"
           @confirm="onSearch"
         />
-        <view class="search-go" hover-class="is-press" @tap="onSearch">
+        <view class="search-go" role="button" aria-label="搜索" hover-class="is-press" @tap="onSearch">
           <text class="search-go-text">搜索</text>
         </view>
       </view>
 
       <!-- 分类入口：与源站 /b2b/ 的「商品分类」抽屉同构，左侧滑出，一层层下钻 -->
-      <view class="cat-entry" hover-class="is-press" @tap="openDrawer">
+      <view class="cat-entry" role="button" aria-label="打开商品分类" hover-class="is-press" @tap="openDrawer">
         <view class="cat-entry-mark">
           <view class="cat-entry-bar" />
           <view class="cat-entry-bar" />
@@ -54,7 +54,7 @@
       <view v-if="l1Nodes.length" class="spec-group">
         <text class="spec-label mono">分类</text>
         <scroll-view :scroll-x="true" class="chips chips--spec" :show-scrollbar="false">
-          <view class="chip chip--spec" :class="{ 'chip--active': !ctgs.length }" hover-class="is-press" @tap="clearCtgs">
+          <view class="chip chip--spec" :class="{ 'chip--active': !ctgs.length }" role="button" aria-label="分类不限" :aria-pressed="!ctgs.length" hover-class="is-press" @tap="clearCtgs">
             <text class="chip-label">不限</text>
           </view>
           <view
@@ -62,6 +62,9 @@
             :key="`ctg-${node.id}`"
             class="chip chip--spec"
             :class="{ 'chip--active': ctgs.includes(node.id) }"
+            role="button"
+            :aria-label="node.name"
+            :aria-pressed="ctgs.includes(node.id)"
             hover-class="is-press"
             @tap="toggleCtg(node.id)"
           >
@@ -77,6 +80,9 @@
           <view
             class="chip chip--spec"
             :class="{ 'chip--active': !group.value }"
+            role="button"
+            :aria-label="`${group.label}不限`"
+            :aria-pressed="!group.value"
             hover-class="is-press"
             @tap="selectFilter(group.key, '')"
           >
@@ -87,6 +93,9 @@
             :key="`${group.key}-${opt}`"
             class="chip chip--spec"
             :class="{ 'chip--active': group.value === opt }"
+            role="button"
+            :aria-label="opt"
+            :aria-pressed="group.value === opt"
             hover-class="is-press"
             @tap="selectFilter(group.key, opt)"
           >
@@ -132,6 +141,9 @@
             :key="`sort-${opt.value}`"
             class="sort-chip"
             :class="{ 'sort-chip--on': sort === opt.value }"
+            role="button"
+            :aria-label="opt.label"
+            :aria-pressed="sort === opt.value"
             hover-class="is-press"
             @tap="selectSort(opt.value)"
           >
@@ -146,6 +158,9 @@
             :key="`ps-${size}`"
             class="page-size-chip"
             :class="{ 'page-size-chip--on': pageSize === size }"
+            role="button"
+            :aria-label="`每页 ${size} 件`"
+            :aria-pressed="pageSize === size"
             hover-class="is-press"
             @tap="selectPageSize(size)"
           >
@@ -175,7 +190,7 @@
     </mx-pull-refresh>
 
     <!-- 商品分类抽屉：左侧滑出，标题「商品分类」+ 列表图标，逐级下钻、可返回上一级 -->
-    <view v-if="drawerOpen" class="drawer-mask" @tap="closeDrawer" />
+    <view v-if="drawerOpen" class="drawer-mask" role="button" aria-label="关闭分类抽屉" @tap="closeDrawer" />
     <view class="drawer" :class="{ 'drawer--open': drawerOpen }">
       <view class="drawer-head">
         <view class="drawer-head-mark">
@@ -186,7 +201,7 @@
         <text class="drawer-head-title">商品分类</text>
       </view>
 
-      <view v-if="drawerStack.length" class="drawer-up" hover-class="is-press" @tap="drawerUp">
+      <view v-if="drawerStack.length" class="drawer-up" role="button" aria-label="返回上级分类" hover-class="is-press" @tap="drawerUp">
         <text class="drawer-up-arrow mono">‹</text>
         <text class="drawer-up-text">返回 {{ drawerParentName }}</text>
       </view>
@@ -195,6 +210,8 @@
         <view
           v-if="!drawerStack.length && l1"
           class="drawer-item drawer-item--reset"
+          role="button"
+          aria-label="全部商品"
           hover-class="is-press"
           @tap="selectFromDrawer({ id: '', name: '全部商品' }, 0)"
         >
@@ -205,6 +222,8 @@
           v-if="drawerStack.length"
           class="drawer-item"
           :class="{ 'drawer-item--active': isSubtreeSelected }"
+          role="button"
+          :aria-label="`全部 ${drawerParentName}`"
           hover-class="is-press"
           @tap="pickParentAll"
         >
@@ -217,6 +236,8 @@
           :key="node.id"
           class="drawer-item"
           :class="{ 'drawer-item--active': isActiveNode(node), 'drawer-item--empty': !node.count }"
+          role="button"
+          :aria-label="node.name"
           hover-class="is-press"
           @tap="onDrawerTap(node)"
         >

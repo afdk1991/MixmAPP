@@ -53,6 +53,9 @@
           <view
             class="code-btn"
             :class="{ 'code-btn--off': counting || sending }"
+            role="button"
+            aria-label="获取短信验证码"
+            :aria-disabled="(counting || sending) || undefined"
             hover-class="is-press"
             @tap="sendCode"
           >
@@ -83,7 +86,7 @@
       <mx-state v-if="error" variant="error" :text="error" />
 
       <!-- 隐私入口：登录不是新的数据收集环节，只提供查阅入口，不伪造“同意”动作 -->
-      <view class="privacy-entry" hover-class="is-press" @tap="openPrivacy">
+      <view class="privacy-entry" role="button" aria-label="查阅《隐私政策与权限说明》" hover-class="is-press" @tap="openPrivacy">
         <text class="privacy-text">查阅</text>
         <text class="privacy-link">《隐私政策与权限说明》</text>
       </view>
@@ -96,6 +99,8 @@
           v-for="p in visibleProviders"
           :key="p.key"
           class="oauth-btn"
+          role="button"
+          :aria-label="`使用 ${p.label} 登录`"
           hover-class="is-press"
           @tap="oauthLogin(p)"
         >
@@ -368,7 +373,7 @@ function oauthLogin(provider: OAuthProviderOption): void {
 
 .code-btn {
   margin-left: 14rpx;
-  height: 72rpx;
+  min-height: 88rpx;
   padding: 0 24rpx;
   border-radius: $r-control;
   background: $brand-deep;

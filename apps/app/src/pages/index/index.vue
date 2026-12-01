@@ -11,11 +11,11 @@
       <view class="home-head">
         <view class="mx-safe-top" />
         <view class="home-head__inner">
-          <view class="home-head__brand" hover-class="is-press" @tap="goHome">
+          <view class="home-head__brand" role="button" aria-label="回到首页" hover-class="is-press" @tap="goHome">
             <mx-logo size="sm" />
           </view>
           <view class="home-head__actions">
-            <view class="home-head__action" hover-class="is-press" @tap="go(ROUTES.cart)" aria-label="购物车">
+            <view class="home-head__action" role="button" hover-class="is-press" @tap="go(ROUTES.cart)" aria-label="购物车">
               <image class="home-head__icon" src="/static/tab/cart.png" mode="aspectFit" />
               <!-- 角标：全局购物车件数；0 不渲染，≥100 显 99+ -->
               <view v-if="cartBadgeText" class="home-head__badge">
@@ -43,10 +43,10 @@
             <text class="home-hero__chip mono">多端通用</text>
           </view>
           <view class="home-hero__actions">
-            <view class="btn btn--deep btn--sm" hover-class="is-press" @tap="go(ROUTES.mall)">
+            <view class="btn btn--deep btn--sm" role="button" aria-label="浏览商城" hover-class="is-press" @tap="go(ROUTES.mall)">
               浏览商城
             </view>
-            <view v-if="aiLive" class="btn btn--ghost btn--sm" hover-class="is-press" @tap="go(ROUTES.assistant)">
+            <view v-if="aiLive" class="btn btn--ghost btn--sm" role="button" aria-label="找助手" hover-class="is-press" @tap="go(ROUTES.assistant)">
               找助手
             </view>
           </view>
@@ -70,10 +70,10 @@
             @input="onSearchInput"
             @confirm="submitSearch"
           />
-          <view v-if="searchKeyword" class="search-clear" hover-class="is-press" @tap="clearSearch">
+          <view v-if="searchKeyword" class="search-clear" role="button" aria-label="清空关键词" hover-class="is-press" @tap="clearSearch">
             <text class="search-clear-x mono">×</text>
           </view>
-          <view class="search-go" hover-class="is-press" @tap="submitSearch">
+          <view class="search-go" role="button" aria-label="搜索" hover-class="is-press" @tap="submitSearch">
             <text class="search-go-text">搜索</text>
           </view>
         </view>
@@ -96,6 +96,8 @@
               v-for="q in quickEntries"
               :key="q.key"
               class="quick-cell"
+              role="button"
+              :aria-label="q.label"
               hover-class="is-press"
               @tap="go(q.url)"
             >
@@ -108,7 +110,7 @@
         </view>
 
         <!-- 压缩版通行证卡（≤120px）：登录态 + 编号 + 一句动作 -->
-        <view v-if="!searchActive" class="passcard" hover-class="is-press" @tap="go(primaryUrl)">
+        <view v-if="!searchActive" class="passcard" role="button" aria-label="进入通行证" hover-class="is-press" @tap="go(primaryUrl)">
           <view class="passcard__main">
             <view class="passcard__state">
               <text class="passcard__tag mono">{{ signedIn ? '已登录' : '未登录' }}</text>
@@ -136,6 +138,8 @@
               v-for="(ad, index) in ads"
               :key="ad.id"
               class="spot-card"
+              role="button"
+              :aria-label="ad.title"
               hover-class="is-press"
               @tap="openAd(ad)"
             >
@@ -180,6 +184,9 @@
               :key="item.code"
               class="hot-chip"
               :class="{ 'hot-chip--on': activeCategory === catId(item.code) }"
+              role="button"
+              :aria-label="item.name"
+              :aria-pressed="activeCategory === catId(item.code)"
               hover-class="is-press"
               @tap="selectCategory(item.code)"
             >
@@ -213,7 +220,7 @@
           <view v-if="searchActive" class="search-scope">
             <text class="search-scope-k mono">关键词</text>
             <text class="search-scope-v">「{{ searchKeyword.trim() }}」</text>
-            <view class="search-scope-clear" hover-class="is-press" @tap="clearSearch">
+            <view class="search-scope-clear" role="button" aria-label="清空搜索" hover-class="is-press" @tap="clearSearch">
               <text class="search-scope-clear-text mono">清空搜索 ×</text>
             </view>
           </view>
@@ -228,6 +235,9 @@
               <view
                 class="cat-card"
                 :class="{ 'cat-card--active': !activeCategory }"
+                role="button"
+                aria-label="全部商品"
+                :aria-pressed="!activeCategory"
                 hover-class="is-press"
                 @tap="selectCategory('')"
               >
@@ -240,6 +250,9 @@
                 :key="cat.code"
                 class="cat-card"
                 :class="{ 'cat-card--active': activeCategory === cat.code }"
+                role="button"
+                :aria-label="cat.name"
+                :aria-pressed="activeCategory === cat.code"
                 hover-class="is-press"
                 @tap="selectCategory(cat.code)"
               >
@@ -250,7 +263,7 @@
             </view>
             <view v-else class="cat-empty">
               <text class="cat-empty-text">分类没加载出来，可以直接进商城逛。</text>
-              <view class="cat-empty-link" hover-class="is-press" @tap="go(ROUTES.mall)">
+              <view class="cat-empty-link" role="button" aria-label="去商城" hover-class="is-press" @tap="go(ROUTES.mall)">
                 <text class="cat-empty-link-text mono">去商城 →</text>
               </view>
             </view>

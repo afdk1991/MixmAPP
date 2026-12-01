@@ -14,6 +14,8 @@
             v-for="(item, i) in SECTIONS"
             :key="item.id"
             class="toc-item"
+            role="button"
+            :aria-label="item.label"
             hover-class="is-press"
             @tap="jumpTo(item.id)"
           >
@@ -193,12 +195,12 @@
       <view class="prow">
         <text class="prow-k mono">删除</text>
         <text class="prow-v">收藏、购物车条目与收货地址可在对应页面直接删除；本机保存的搜索、浏览记录、草稿及其它本机数据，可在「本机数据」自助面板中分类清理。</text>
-        <text class="prow-link" hover-class="is-press" @tap="goLocalData">打开「本机数据」面板</text>
+        <text class="prow-link" role="link" aria-label="打开「本机数据」面板" hover-class="is-press" @tap="goLocalData">打开「本机数据」面板</text>
       </view>
       <view class="prow">
         <text class="prow-k mono">注销账号</text>
         <text class="prow-v">应用内「注销账号」页可自助永久删除账号及其服务端个人数据；需二次确认与身份校验；注销后订单仅保留交易凭证必需字段（订单号、金额、商品、时间、状态），收货人姓名、电话、地址、备注等不可识别化删除，全部登录会话立即失效。</text>
-        <text class="prow-link" hover-class="is-press" @tap="goAccountDelete">进入「注销账号」页</text>
+        <text class="prow-link" role="link" aria-label="进入「注销账号」页" hover-class="is-press" @tap="goAccountDelete">进入「注销账号」页</text>
       </view>
       <view class="prow">
         <text class="prow-k mono">撤回同意</text>
@@ -256,10 +258,10 @@
     </view>
 
     <view v-if="gate" class="mx-sticky-bar gate-bar">
-      <view class="btn btn--quiet btn--sm gate-decline" hover-class="is-press" @tap="decline">
+      <view class="btn btn--quiet btn--sm gate-decline" role="button" aria-label="暂不同意" hover-class="is-press" @tap="decline">
         <text class="btn-text btn-text--dark">暂不同意</text>
       </view>
-      <view class="btn btn--deep gate-agree" hover-class="is-press" @tap="agree">
+      <view class="btn btn--deep gate-agree" role="button" aria-label="同意并继续" hover-class="is-press" @tap="agree">
         <text class="btn-text">同意并继续</text>
       </view>
     </view>

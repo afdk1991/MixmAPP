@@ -114,6 +114,8 @@
             v-for="(task, ti) in visibleItems"
             :key="task.id"
             class="rs-hist-row"
+            role="button"
+            :aria-label="task.query"
             hover-class="is-press"
             @tap="openTask(task)"
           >

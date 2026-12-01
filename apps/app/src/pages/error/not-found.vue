@@ -9,7 +9,7 @@
       action-text="回首页"
       @action="goHome"
     >
-      <view class="btn btn--ghost btn--sm back-btn" hover-class="is-press" @tap="goBack">
+      <view class="btn btn--ghost btn--sm back-btn" role="button" aria-label="返回上一页" hover-class="is-press" @tap="goBack">
         <text>返回上一页</text>
       </view>
     </mx-state>

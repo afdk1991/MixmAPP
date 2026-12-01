@@ -1,5 +1,11 @@
 <template>
-  <view class="mx-product-card" hover-class="mx-product-card--press" @tap="emit('open')">
+  <view
+    class="mx-product-card"
+    role="button"
+    :aria-label="product.title"
+    hover-class="mx-product-card--press"
+    @tap="emit('open')"
+  >
     <view class="mx-product-card__cover">
       <image
         v-if="cover && !broken.has(product.id)"
@@ -22,6 +28,9 @@
         v-if="showFavorite"
         class="mx-product-card__favorite"
         :class="{ 'mx-product-card__favorite--on': favorited }"
+        role="button"
+        :aria-label="favorited ? '取消收藏' : '收藏'"
+        :aria-pressed="favorited"
         hover-class="is-press"
         @tap.stop="emit('favorite')"
       >
@@ -32,6 +41,8 @@
         v-if="showAdd && !isOutOfStock(product)"
         class="mx-product-card__add"
         :class="{ 'mx-product-card__add--inquiry': isInquiryProduct(product) }"
+        role="button"
+        :aria-label="isInquiryProduct(product) ? '咨询报价' : '加入购物车'"
         hover-class="is-press"
         @tap.stop="emit('add')"
       >
@@ -49,6 +60,8 @@
         <text
           v-else
           class="mx-product-card__locked mono"
+          role="button"
+          aria-label="登录后查看价格与库存"
           @tap.stop="emit('login')"
         >
           价格与库存 {{ LOGIN_VISIBLE_TEXT }}
@@ -231,14 +244,14 @@ function markBroken(): void {
 
 .mx-product-card__favorite {
   position: absolute;
-  top: 16rpx;
-  right: 16rpx;
+  top: 12rpx;
+  right: 12rpx;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52rpx;
-  height: 52rpx;
+  width: 88rpx;
+  height: 88rpx;
   border-radius: 50%;
   background: $shell;
 }
@@ -254,14 +267,14 @@ function markBroken(): void {
 
 .mx-product-card__add {
   position: absolute;
-  right: 16rpx;
-  bottom: 16rpx;
+  right: 12rpx;
+  bottom: 12rpx;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 76rpx;
-  height: 76rpx;
+  width: 88rpx;
+  height: 88rpx;
   border-radius: 50%;
   background: $brand-deep;
   box-shadow: $shadow-card;
