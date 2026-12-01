@@ -360,9 +360,16 @@
 | `pnpm build:api` | ✅ tsup 构建成功 |
 | `pnpm build:h5` | ✅ uni-app 5.36 编译成功；SEO 完成；325 静态快照（详情 300 / 分类 24 / 商城 1）；sitemap 3000 商品 + 84 分类；产物约 **4287.1 KB**；SW 版本 `mixmapp-shell-0.0.2`；注入 API `https://api.mixm.top/mixmapp/api/v1`、媒体 `https://img.mixm.top` |
 
-### 12.2.1 推送后工作流与生产探针
+### 12.2.1 推送后工作流与生产探针（提交 `f7a88ea` / 文档 `64ec5a1`）
 
-> 提交、推送与工作流/生产探针复核结果在推送完成后回填。
+| 工作流 / 探针 | 实测 |
+| --- | --- |
+| CI run `46690591034` | `completed / success`；规则、类型、迁移、单元测试、真实 PG 集成、API/H5 构建、健康检查、小程序构建、产物上传全绿。 |
+| Deploy run `46690590913` | `completed / success`；构建发布包 job `16:23:37→16:24:39`；API+H5 原子发布 job `16:24:43→16:27:54`（约 3m11s），版本断言、meta/healthz/站点健康校验通过。 |
+| Android run `46690591558` | `completed / success`。 |
+| 生产探针 | `healthz=ok`；`meta.version=0.0.2`、`env=production`、`mall.demoMode=false`；`thirdParty.ai=disabled`、`sms=console`、`wechatPay=off`、`alipay=off`；匿名商品摘要正常返回 20 条。 |
+| 双远端 | 本地、GitHub `origin/main`、Gitee `gitee/main` 均为 `64ec5a1d3141995c6489160197c1a4bbcfd2d79c`。 |
+| 非阻断注解 | Node.js 20 deprecated，相关 actions 被强制跑在 Node.js 24；与前序一致，不阻断本次发布。 |
 
 ### 12.3 边界与未覆盖项
 
