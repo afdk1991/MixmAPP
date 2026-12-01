@@ -8,6 +8,7 @@
     hover-class="is-press"
     :role="disabled ? undefined : 'button'"
     :aria-pressed="disabled ? undefined : active"
+    :aria-disabled="disabled || undefined"
     @tap="onSelect"
   >
     <text class="mx-chip__label">{{ label }}</text>

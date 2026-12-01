@@ -40,7 +40,15 @@
           :class="{ 'line--invalid': !isSelectable(line) }"
         >
           <!-- 行勾选（源站口径）：只有 A 到货行可勾选结算，R/L/X 一律不可勾选 -->
-          <view class="tick" hover-class="is-press" @tap="toggleLine(line)">
+          <view
+            class="tick"
+            role="checkbox"
+            :aria-checked="selectedIds.has(line.productId)"
+            :aria-disabled="!isSelectable(line) || undefined"
+            :aria-label="`选择商品 ${line.title}`"
+            hover-class="is-press"
+            @tap="toggleLine(line)"
+          >
             <view
               class="tick-box"
               :class="{
@@ -71,7 +79,13 @@
           <view class="info">
             <view class="name-row">
               <text class="name">{{ line.title }}</text>
-              <view class="remove" hover-class="is-press" @tap="remove(line.productId)">
+              <view
+                class="remove"
+                role="button"
+                :aria-label="`从购物车移除 ${line.title}`"
+                hover-class="is-press"
+                @tap="remove(line.productId)"
+              >
                 <text class="remove-text mono">移除</text>
               </view>
             </view>
@@ -134,7 +148,13 @@
       <view class="summary">
         <view class="summary-head">
           <text class="summary-title">优惠汇总</text>
-          <text class="summary-op mono" hover-class="is-press" @tap="toggleAll">
+          <text
+            class="summary-op mono"
+            role="button"
+            :aria-pressed="allSelected"
+            hover-class="is-press"
+            @tap="toggleAll"
+          >
             {{ allSelected ? '取消全选' : '全选可结算' }}
           </text>
         </view>
@@ -178,11 +198,14 @@
         <text class="label mt">收货地址</text>
         <text v-if="addressesLoading" class="hint">地址加载中…</text>
         <text v-else-if="!addresses.length" class="hint">还没有保存的地址，请先新增一个。</text>
+        <view v-if="addresses.length" role="radiogroup" aria-label="已保存收货地址">
         <view
           v-for="item in addresses"
           :key="item.id"
           class="addr-card"
           :class="{ 'addr-card--on': item.id === selectedAddressId }"
+          role="radio"
+          :aria-checked="item.id === selectedAddressId"
           hover-class="is-press"
           @tap="selectAddress(item)"
         >
@@ -193,12 +216,13 @@
           </view>
           <text class="addr-text">{{ item.fullAddress }}</text>
           <view class="addr-ops">
-            <text v-if="!item.isDefault" class="addr-op" hover-class="is-press" @tap.stop="setDefaultAddress(item)">设默认</text>
-            <text class="addr-op" hover-class="is-press" @tap.stop="editAddress(item)">编辑</text>
-            <text class="addr-op" hover-class="is-press" @tap.stop="removeAddress(item)">删除</text>
+            <text v-if="!item.isDefault" class="addr-op" role="button" :aria-label="`将 ${item.receiverName} 的地址设为默认`" hover-class="is-press" @tap.stop="setDefaultAddress(item)">设默认</text>
+            <text class="addr-op" role="button" :aria-label="`编辑 ${item.receiverName} 的地址`" hover-class="is-press" @tap.stop="editAddress(item)">编辑</text>
+            <text class="addr-op" role="button" :aria-label="`删除 ${item.receiverName} 的地址`" hover-class="is-press" @tap.stop="removeAddress(item)">删除</text>
           </view>
         </view>
-        <view class="addr-add" hover-class="is-press" @tap="toggleAddressForm">
+        </view>
+        <view class="addr-add" role="button" aria-label="新增收货地址" hover-class="is-press" @tap="toggleAddressForm">
           <text class="addr-add-text mono">{{ addressEditing ? '收起' : '+ 新增地址' }}</text>
         </view>
 
@@ -275,12 +299,14 @@
 
         <!-- 配送方式与送达时间：方式决定可选时间段，两段都选才可提交 -->
         <text class="label mt">配送方式</text>
-        <view class="chips">
+        <view class="chips" role="radiogroup" aria-label="配送方式">
           <view
             v-for="m in deliveryMethods"
             :key="m.code"
             class="chip"
             :class="{ 'chip--on': m.code === deliveryMethod }"
+            role="radio"
+            :aria-checked="m.code === deliveryMethod"
             hover-class="is-press"
             @tap="chooseDeliveryMethod(m.code)"
           >
@@ -289,12 +315,14 @@
         </view>
         <text class="label mt">配送时间</text>
         <view v-if="!deliveryMethod" class="hint">请先选择配送方式。</view>
-        <view v-else class="chips">
+        <view v-else class="chips" role="radiogroup" aria-label="配送时间段">
           <view
             v-for="s in currentSlots"
             :key="s.code"
             class="chip"
             :class="{ 'chip--on': s.code === deliverySlot }"
+            role="radio"
+            :aria-checked="s.code === deliverySlot"
             hover-class="is-press"
             @tap="chooseDeliverySlot(s.code)"
           >
@@ -1135,7 +1163,7 @@ onShow(() => {
 
 /* 行勾选：只有 A 到货行可点，R/L/X 显示为禁用态 */
 .tick {
-  width: 56rpx;
+  width: 88rpx;
   height: 148rpx;
   display: flex;
   align-items: center;
@@ -1282,8 +1310,8 @@ onShow(() => {
 }
 
 .remove {
-  height: 48rpx;
-  padding: 0 4rpx;
+  min-height: 88rpx;
+  padding: 0 12rpx;
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -1602,13 +1630,20 @@ onShow(() => {
 
 .addr-op {
   margin-left: $sp-3;
+  min-height: 88rpx;
+  padding: 0 12rpx;
+  display: inline-flex;
+  align-items: center;
   font-size: $fs-xs;
   color: $brand-deep;
 }
 
 .addr-add {
   margin-top: $sp-2;
+  min-height: 88rpx;
   padding: $sp-2 0;
+  display: flex;
+  align-items: center;
 }
 
 .addr-add-text {
@@ -1721,96 +1756,6 @@ onShow(() => {
   color: $acc-4;
 }
 
-.bar-total {
-  flex: 1;
-}
-
-.bar-label {
-  display: block;
-  font-size: $fs-micro;
-  letter-spacing: 1rpx;
-  color: $ink-4;
-}
-
-.bar-price {
-  display: block;
-  margin-top: 4rpx;
-  font-size: $fs-h3;
-  font-weight: 800;
-  line-height: 1.1;
-  color: $acc-4;
-}
-
-.bar-btn {
-  height: 88rpx;
-  padding: 0 48rpx;
-  border-radius: $r-pill;
-  background: $brand-deep;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 12rpx 28rpx -16rpx $brand-glow;
-}
-
-.bar-btn--busy,
-.bar-btn--disabled {
-  background: $paper-3;
-  box-shadow: none;
-}
-
-.bar-btn--busy .bar-btn-text,
-.bar-btn--disabled .bar-btn-text {
-  color: $ink-3;
-}
-
-.bar-price--muted {
-  font-size: $fs-meta;
-  color: $ink-4;
-}
-
-.bar-btn-text {
-  font-size: $fs-meta;
-  font-weight: 600;
-  letter-spacing: 1rpx;
-  color: $on-solid;
-}
-
-/* ---------- 骨架 ---------- */
-.line-sk {
-  display: flex;
-  padding: $sp-3 0;
-  border-bottom: 1rpx solid $paper-3;
-}
-
-.thumb-sk {
-  width: 148rpx;
-  height: 148rpx;
-  flex-shrink: 0;
-}
-
-.sk-col {
-  flex: 1;
-  margin-left: $sp-3;
-  padding-top: 8rpx;
-}
-
-.line-w {
-  height: 30rpx;
-  width: 70%;
-}
-
-.line-n {
-  height: 22rpx;
-  width: 34%;
-  margin-top: 16rpx;
-}
-
-.line-s {
-  height: 56rpx;
-  width: 100%;
-  margin-top: 22rpx;
-}
-
 .empty-btn {
   margin-top: $sp-1;
   min-width: 240rpx;
@@ -1823,10 +1768,6 @@ onShow(() => {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: $sp-6;
     align-items: start;
-  }
-
-  .bar {
-    width: 1000px;
   }
 }
 </style>

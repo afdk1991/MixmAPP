@@ -57,10 +57,10 @@
         </view>
 
         <view class="pass-actions">
-          <view class="pass-btn" hover-class="is-press" @tap="copyId">
+          <view class="pass-btn" role="button" aria-label="复制公民编号" hover-class="is-press" @tap="copyId">
             <text class="pass-btn-text">复制编号</text>
           </view>
-          <view class="pass-btn" hover-class="is-press" @tap="reload">
+          <view class="pass-btn" role="button" aria-label="刷新资料" hover-class="is-press" @tap="reload">
             <text class="pass-btn-text">刷新资料</text>
           </view>
         </view>
@@ -75,7 +75,7 @@
           <template #action>
             <view class="device-id">
               <text class="device-id-text mono">{{ shortDeviceId(deviceSnapshot?.deviceId) }}</text>
-              <text class="device-copy mono" hover-class="is-press" @tap="copyDeviceId">复制</text>
+              <text class="device-copy mono" role="button" aria-label="复制设备号" hover-class="is-press" @tap="copyDeviceId">复制</text>
             </view>
           </template>
         </mx-list-row>
@@ -199,6 +199,9 @@
             <view
               class="code-btn"
               :class="{ 'code-btn--off': bindPhoneCounting || bindPhoneSending }"
+              role="button"
+              aria-label="获取短信验证码"
+              :aria-disabled="(bindPhoneCounting || bindPhoneSending) || undefined"
               hover-class="is-press"
               @tap="sendBindCode"
             >
@@ -284,14 +287,14 @@
         <!-- 借鉴电商/社区个人页的「四宫格入口」：高频购物动作先做成磁贴，
              低频设置仍保留为下面的列表行，两类信息的密度分开。 -->
         <view class="tile-grid">
-          <view class="tile" hover-class="is-press" @tap="go(ROUTES.mall)">
+          <view class="tile" role="button" aria-label="去商城" hover-class="is-press" @tap="go(ROUTES.mall)">
             <view class="tile-glyph">
               <mx-icon name="bag" :size="30" tone="brand" />
             </view>
             <text class="tile-label">去商城</text>
             <text class="tile-desc">挑商品 · 看分类</text>
           </view>
-          <view class="tile" hover-class="is-press" @tap="go(ROUTES.cart)">
+          <view class="tile" role="button" aria-label="购物车" hover-class="is-press" @tap="go(ROUTES.cart)">
             <view class="tile-glyph">
               <mx-icon name="cart" :size="30" tone="brand" />
             </view>
@@ -299,7 +302,7 @@
             <text class="tile-desc">已选商品与结算</text>
             <text v-if="cartBadgeText" class="tile-badge mono">{{ cartBadgeText }}</text>
           </view>
-          <view class="tile" hover-class="is-press" @tap="go(ROUTES.orders)">
+          <view class="tile" role="button" aria-label="通行证订单" hover-class="is-press" @tap="go(ROUTES.orders)">
             <view class="tile-glyph">
               <mx-icon name="receipt" :size="30" tone="brand" />
             </view>
@@ -307,7 +310,7 @@
             <text class="tile-desc">下单后看进度</text>
             <text v-if="orderBadgeText" class="tile-badge mono">{{ orderBadgeText }}</text>
           </view>
-          <view class="tile" hover-class="is-press" @tap="go(ROUTES.favorites)">
+          <view class="tile" role="button" aria-label="收藏夹" hover-class="is-press" @tap="go(ROUTES.favorites)">
             <view class="tile-glyph">
               <mx-icon name="bookmark" :size="30" tone="brand" />
             </view>
@@ -323,7 +326,7 @@
         <mx-list-row title="关于与能力" hint="能力矩阵与版本" arrow @select="go(ROUTES.about)" />
       </view>
 
-      <view class="logout" hover-class="is-press" @tap="doLogout">
+      <view class="logout" role="button" aria-label="退出登录" hover-class="is-press" @tap="doLogout">
         <text class="logout-text">退出登录</text>
       </view>
     </block>
@@ -1078,7 +1081,7 @@ onShow(() => {
 }
 
 .pass-btn {
-  height: 68rpx;
+  min-height: 88rpx;
   padding: 0 26rpx;
   margin-right: 14rpx;
   border: 1rpx solid $on-deep-line;

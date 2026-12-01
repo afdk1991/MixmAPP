@@ -537,41 +537,9 @@ onShow(() => {
   margin-bottom: $sp-3;
 }
 
-.folder {
-  display: inline-flex;
-  align-items: center;
-  height: 72rpx;
-  margin-right: 16rpx;
-  padding: 0 24rpx;
-  border-radius: $r-pill;
-  background: $shell;
-  box-shadow: $shadow-card;
-}
-
-.folder--on {
-  background: $brand-deep;
-}
-
-.folder-name {
-  font-size: $fs-meta;
-  color: $ink;
-  max-width: 320rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.folder--on .folder-name {
-  color: $on-solid;
-}
-
 .folder-count {
   font-size: $fs-micro;
   color: $ink-4;
-}
-
-.folder--on .folder-count {
-  color: $on-solid;
-  opacity: 0.72;
 }
 
 .folder-flag {
@@ -583,18 +551,10 @@ onShow(() => {
   align-items: center;
 }
 
-.folder--on .folder-flag {
-  background: $on-deep-soft;
-}
-
 .folder-flag-text {
   font-size: $fs-micro;
   letter-spacing: 1rpx;
   color: $brand-deep;
-}
-
-.folder--on .folder-flag-text {
-  color: $on-solid;
 }
 
 /* ---------- 夹操作 ---------- */

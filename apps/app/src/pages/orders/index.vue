@@ -86,7 +86,14 @@
         <text class="address">{{ order.address }}</text>
 
         <!-- 详情入口：卡片内联展开，复用列表已带的完整 OrderDto，不另建页面 -->
-        <view class="detail-toggle" hover-class="is-press" @tap="toggleDetail(order)">
+        <view
+          class="detail-toggle"
+          role="button"
+          :aria-expanded="expandedNo === order.orderNo"
+          :aria-label="`展开或收起订单 ${order.orderNo} 的详情`"
+          hover-class="is-press"
+          @tap="toggleDetail(order)"
+        >
           <text class="detail-toggle-text mono">
             {{ expandedNo === order.orderNo ? '收起详情' : '订单详情' }}
           </text>
@@ -132,6 +139,9 @@
         <view
           class="pager-btn"
           :class="{ 'pager-btn--disabled': page <= 1 || loading }"
+          role="button"
+          aria-label="上一页"
+          :aria-disabled="(page <= 1 || loading) || undefined"
           hover-class="is-press"
           @tap="changePage(page - 1)"
         >
@@ -141,6 +151,9 @@
         <view
           class="pager-btn"
           :class="{ 'pager-btn--disabled': page >= pageCount || loading }"
+          role="button"
+          aria-label="下一页"
+          :aria-disabled="(page >= pageCount || loading) || undefined"
           hover-class="is-press"
           @tap="changePage(page + 1)"
         >
@@ -652,34 +665,13 @@ onLoad((options) => {
   padding: 0 4rpx $sp-3;
 }
 
-.status-tab {
-  margin-right: $sp-2;
-  min-height: 44px;
-  padding: 8rpx 22rpx;
-  background: $shell;
-  border: 1rpx solid $paper-3;
-  border-radius: $r-pill;
-}
-
-.status-tab--on {
-  background: $brand-soft;
-  border-color: transparent;
-}
-
-.status-tab-text {
-  font-size: $fs-micro;
-  color: $ink-3;
-}
-
-.status-tab--on .status-tab-text {
-  color: $brand-deep;
-  font-weight: 600;
-}
-
 /* ---------- 订单详情内联展开 ---------- */
 .detail-toggle {
   display: inline-flex;
-  padding: 4rpx 0;
+  align-items: center;
+  min-height: 88rpx;
+  padding: 0 12rpx;
+  margin-left: -12rpx;
 }
 
 .detail-toggle-text {
@@ -773,29 +765,7 @@ onLoad((options) => {
   color: $ink-4;
 }
 
-/* ---------- 骨架 / 空态 ---------- */
-.ticket-sk {
-  padding: $sp-4;
-  margin-bottom: $sp-3;
-  border-radius: $r-card;
-}
-
-.tk-head {
-  height: 30rpx;
-  width: 52%;
-}
-
-.tk-line {
-  height: 24rpx;
-  width: 82%;
-  margin-top: 22rpx;
-}
-
-.tk-short {
-  width: 40%;
-  margin-top: 14rpx;
-}
-
+/* ---------- 空态 ---------- */
 .empty-btn {
   margin-top: $sp-1;
   min-width: 240rpx;

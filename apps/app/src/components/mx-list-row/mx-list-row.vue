@@ -4,6 +4,7 @@
     :class="{ 'mx-list-row--danger': danger, 'mx-list-row--disabled': disabled }"
     hover-class="is-press"
     :role="disabled ? undefined : 'button'"
+    :aria-disabled="disabled || undefined"
     @tap="onSelect"
   >
     <view class="mx-list-row__main">
