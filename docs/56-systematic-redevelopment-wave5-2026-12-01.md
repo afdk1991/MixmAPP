@@ -193,6 +193,7 @@
 | GitHub CI | run `46670363569`，`completed / success` | ✅ 规则、类型、测试、迁移、API/H5/小程序构建与健康检查通过 |
 | Deploy | run `46670363710`，`completed / success`；构建发布包 `142723591228`，API+H5 原子发布 `142724590054` | ✅ 产物上传、远端原子发布、版本断言与线上健康校验通过 |
 | Android | run `46670363867`，`completed / success` | ✅ Android 工作流最终结论已确认成功 |
+| 文档提交复核 | 文档提交 `bf93ed9ee5ef951be0dc3ec822718f51951bccd8`；CI run `46672607305`、deploy run `46672607282` 均 `completed / success`；发布后 `healthz=ok`、`meta.version=0.0.2`、`env=production` | ✅ 文档回写未触发回归，生产健康探针通过 |
 | 非阻断注解 | Node.js 20 deprecated，相关 actions 被强制跑在 Node.js 24 | ⚠️ 仅运行时提示，未阻断本次发布 |
 
 ### 9.2 生产 API 与公开数据探针
