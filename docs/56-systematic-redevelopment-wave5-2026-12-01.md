@@ -234,3 +234,36 @@
 - 支付、短信、地图、推送、AI、OAuth 等第三方生产渠道仍缺完整凭据；`/meta` 保持 `disabled/off/console/dev` 保守口径，未做真实联调。
 - 生产 PostgreSQL 迁移 `0024_product_enrichment.sql`、`0025_comments.sql` 是否在生产库完整执行，仍需独立只读库连接复核。
 - SSG 覆盖、GitLab 镜像、Gitee Go 发布、GitHub Pages/GHCR 自动触发、Android 上架密钥等边界，沿用 `docs/50` 与本轮未决项记录，不在本次匿名页面复核内扩线处理。
+
+---
+
+## 10. Wave 6 补遗：交易链无障碍、热区与死样式收口（2026-12-01）
+
+> **定位**：Wave 5 本地收口与生产匿名复核完成后，对交易链（购物车 / 订单 / 收藏）与通行证页面做第二轮低风险加固。**不新增页面、不改 API 契约、路由表、第三方依赖、会话逻辑或生产数据**；只补语义、热区与被共享组件取代后的残留样式。
+
+### 10.1 改动清单
+
+| 文件 | 收口内容 |
+| --- | --- |
+| `components/mx-chip/mx-chip.vue` | 禁用态补 `aria-disabled`。 |
+| `components/mx-list-row/mx-list-row.vue` | 禁用态补 `aria-disabled`。 |
+| `pages/cart/index.vue` | 勾选框 `role="checkbox"`/`aria-checked`/`aria-disabled`/`aria-label`；地址卡 `role="radio"`+`radiogroup`；配送方式/时间段 `role="radio"`+`radiogroup`；移除、地址操作、新增地址、全选补 `role="button"`/`aria-label`；勾选、移除、地址操作热区对齐 44px；删除旧底栏、旧骨架死样式。 |
+| `pages/orders/index.vue` | 详情展开 `role="button"`/`aria-expanded`/`aria-label`；分页按钮 `role="button"`/`aria-label`/`aria-disabled`；展开行热区对齐 44px；删除旧状态 tab、旧骨架死样式。 |
+| `pages/me/favorites.vue` | 删除旧收藏夹包裹 chip 及其激活变体死样式，插槽内计数/默认标记基类保留。 |
+| `pages/me/index.vue` | 四宫格磁贴、通行证动作、退出、发送验证码、设备号复制补 `role="button"`/`aria-label`/`aria-disabled`；通行证动作热区对齐 44px。 |
+
+### 10.2 本地门禁记录
+
+| 门禁 | 结果 |
+| --- | --- |
+| `pnpm lint` | ✅ 规则检查通过 |
+| `pnpm typecheck` | ✅ `ids` / `contracts` / `app` / `api` 通过 |
+| `pnpm test` | ✅ 29 文件通过 / 1 跳过；**254 通过 / 9 跳过**（PostgreSQL 集成用例无本地库跳过，口径同基线） |
+| `pnpm build:api` | ✅ tsup 构建成功 |
+| `pnpm build:h5` | ✅ uni-app 5.36 编译成功；SEO 完成；325 静态快照；sitemap 3000 商品 + 84 分类；产物约 **4292.9 KB**；SW 版本 `mixmapp-shell-0.0.2`；注入 API `https://api.mixm.top/mixmapp/api/v1`、媒体 `https://img.mixm.top` |
+
+### 10.3 边界与未覆盖项
+
+- 本轮为本地门禁与静态语义/热区收口，**未重新执行已认证会话现场链路**：购物车行内勾选、步进、包装换算、失效行、三层优惠汇总、提交订单；订单取消/支付发起；收藏夹夹级操作，仍按 §9.4 既有边界，待登录态与真实凭据到位后单独复核。
+- 第三方生产渠道（支付、短信、地图、推送、AI、OAuth）凭据缺口与 `disabled/off/console/dev` 保守口径不变；研究本地 mock 占位、生产库迁移 `0024/0025` 只读复核、GitLab 镜像、Gitee Go 发布、Pages/GHCR 自动触发、Android 上架密钥等边界沿用 §9.4 与 `docs/50`。
+- 提交：`733f048`（代码）；文档回写见 `docs/53` 附录 C。
