@@ -180,3 +180,56 @@
 - 本轮本地门禁通过后，生产探针、CDP 多页渲染、破图/控制台错误、登录态交易细节仍需在推送部署后复核。
 - 研究前端仍为本地 mock/占位报告；真实 `/ai/research` 检索、来源与持久化未落地。
 - 已认证会话下的购物车行内勾选/步进/优惠汇总、订单取消/支付发起、收藏夹夹级操作仍待登录态现场验证。
+
+---
+
+## 9. 推送后生产复核（2026-12-01 22:51 前后）
+
+### 9.1 远端与工作流
+
+| 项 | 实测 | 结论 |
+| --- | --- | --- |
+| 本地 HEAD | `4dd9a668c0430a662007d1af1949e6cbb818f496`，`git status -sb` = `## main...origin/main` | ✅ 工作树干净 |
+| GitHub CI | run `46670363569`，`completed / success` | ✅ 规则、类型、测试、迁移、API/H5/小程序构建与健康检查通过 |
+| Deploy | run `46670363710`，`completed / success`；构建发布包 `142723591228`，API+H5 原子发布 `142724590054` | ✅ 产物上传、远端原子发布、版本断言与线上健康校验通过 |
+| Android | run `46670363867`，`completed / success` | ✅ Android 工作流最终结论已确认成功 |
+| 非阻断注解 | Node.js 20 deprecated，相关 actions 被强制跑在 Node.js 24 | ⚠️ 仅运行时提示，未阻断本次发布 |
+
+### 9.2 生产 API 与公开数据探针
+
+| 探针 | 实测 |
+| --- | --- |
+| `GET /mixmapp/api/v1/healthz` | `{"status":"ok"}` |
+| `GET /mixmapp/api/v1/meta` | `version=0.0.2`、`env=production`、`mall.demoMode=false`；`thirdParty.ai=disabled`、`sms=console`、`map=dev`、`push=dev`、`wechatPay=off`、`alipay=off` |
+| `GET /mall/products/summary?page=1&pageSize=20` | `data.total=18101` |
+| 公开路由 HTTP | `/`、`/mall`、`/login`、`/cart` 均返回 200 |
+
+### 9.3 H5 匿名侧 CDP 渲染记录（390×844）
+
+| 页面 / 短路径 | 路由与 title 实测 | 图片 / 破图 | 渲染观察 |
+| --- | --- | --- | --- |
+| 首页 `/` | `MixmAPP 五金商城`；正文 3379 字符 | 25 张 / 0 破图 | 推荐位与商品卡可渲染；控制台仅见匿名购物车角标 `GET /mall/cart` 401，符合匿名门禁预期。 |
+| 商城 `/mall` | `商城 · 五金标准件在线采购 · MixmAPP 五金商城`；正文 2745 字符 | 24 张 / 0 破图 | 商品列表与筛选区域可渲染。 |
+| 登录 `/login` | 解析到 `/pages/auth/login`，title `登录 · MixmAPP 五金商城` | 4 张 / 0 破图 | 模式 tabs 为 `密码 / 验证码 / 一键登录`，`aria-selected` 口径正确。 |
+| 购物车 `/cart` | 匿名跳转 `/pages/auth/login` | — | 未登录交易门禁生效，与既有匿名 401 口径一致。 |
+| 商品详情 `/pages/mall/detail?id=egl-110001030004` | 规范为 `/mall/detail/egl-110001030004`，动态标题 `EG 12.9级公制内六角圆柱头螺丝 M3-0.5x4 · MixmAPP 五金商城` | 10 张 / 0 破图 | 详情标题由商品 SEO 覆盖；底部动作栏区域存在。 |
+| 关于 `/about` | `/pages/settings/about`，`关于与能力 · MixmAPP 五金商城`；正文 501 字符 | 4 张 / 0 破图 | 品牌板与说明卡片可渲染。 |
+| 隐私 `/privacy` | `/privacy/`，`隐私政策与权限说明 · MixmAPP`；正文 1311 字符 | 0 张 | 目录与披露段落可渲染。 |
+| 研究 `/research` | `/pages/research/index`，`研究报告 · MixmAPP 五金商城` | 4 张 | 当前生产 AI 为 disabled，页面呈本地 mock/占位与空态口径，不补假检索结果。 |
+| 助手 `/assistant` | `/pages/assistant/index`，`智能助手 · MixmAPP 五金商城` | — | 显示 `DISABLED / AI 助手未开通`，无对话流与输入框；符合第三方关闭边界。 |
+| 后台 `/admin` | `/pages/admin/index`，`管理控制台 · MixmAPP 五金商城` | — | 锁态展示令牌输入与读取落点；匿名侧未读取后台业务数据。 |
+| 404 `/no-such-route-xyz` | 解析到 `/pages/error/not-found`，`页面不存在 · MixmAPP 五金商城` | — | 未知路由进入兜底页。 |
+| 注册 `/register` | `/pages/auth/register`，`注册 · MixmAPP 五金商城` | 4 张 / 0 破图 | 注册模式 tabs 为 `手机号 / 邮箱 / 用户名 / 一键`。 |
+| 通行证 `/me` | `/pages/me/index`，`我的通行证 · MixmAPP 五金商城`；正文 316 字符 | 4 张 / 0 破图 | 匿名侧展示保守入口与门禁文案。 |
+| 收藏 `/favorites` | 匿名跳转 `/pages/auth/login` | — | 未登录收藏门禁生效。 |
+| 订单 `/orders` | 匿名跳转 `/pages/auth/login` | — | 未登录订单门禁生效。 |
+| 本机数据 `/local-data` | `/pages/settings/local-data`，`本地数据 · MixmAPP 五金商城`；正文 725 字符 | — | 本机存储分区说明可渲染。 |
+| 注销 `/account-delete` | `/pages/settings/account-delete`，`注销账号 · MixmAPP 五金商城`；正文 494 字符 | — | 注销风险提示文案存在。 |
+
+### 9.4 本轮复核后仍未覆盖的边界
+
+- 已认证会话下的购物车行内勾选、步进、包装换算、失效行、三层优惠汇总、提交订单；订单票据、取消、支付发起；收藏夹夹级操作、移动、移除、默认夹、复制、清空、新建、改名、删除，仍需登录态现场验证。
+- 研究前端数据层仍是本地 mock 工厂/占位报告；生产 AI 为 disabled，真实 `/ai/research` 端点、检索来源与报告持久化未落地。
+- 支付、短信、地图、推送、AI、OAuth 等第三方生产渠道仍缺完整凭据；`/meta` 保持 `disabled/off/console/dev` 保守口径，未做真实联调。
+- 生产 PostgreSQL 迁移 `0024_product_enrichment.sql`、`0025_comments.sql` 是否在生产库完整执行，仍需独立只读库连接复核。
+- SSG 覆盖、GitLab 镜像、Gitee Go 发布、GitHub Pages/GHCR 自动触发、Android 上架密钥等边界，沿用 `docs/50` 与本轮未决项记录，不在本次匿名页面复核内扩线处理。
