@@ -613,6 +613,7 @@ async function oauthLogin(provider: OAuthProviderOption): Promise<void> {
 
 .consent-text {
   flex: 1;
+  min-width: 0;
   font-size: $fs-micro;
   line-height: 1.6;
   color: $ink-3;

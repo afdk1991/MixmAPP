@@ -1813,204 +1813,17 @@ function onShellRefresh(): void {
   box-shadow: $shadow-card;
 }
 
-/* 借鉴得物/小红书：方图封面，商品图占满上半张卡，信息区留白收口。
- * 仍用 padding-top 撑比例，兼容旧 WebView；图片绝对定位铺满。 */
-.pick-cover {
-  position: relative;
-  width: 100%;
-  padding-top: 100%;
-  background: $paper-2;
-}
-
-.pick-cover-img {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.pick-cover-ph {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-}
-
-.pick-cover-mark {
-  margin-top: 6rpx;
-  display: flex;
-}
-
-/* 无图封面：不再留一块空框，改成「类目 + 自有线性图标」的文字封面；
- * 高度与有图封面一致，保证同一行卡片对齐，不因缺图塌下去。 */
-.pick-cover--text .pick-cover-ph {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  box-sizing: border-box;
-  padding: 0 $sp-2;
-}
-
-.pick-cover-cat {
-  max-width: 64%;
-  margin-top: 8rpx;
-  overflow: hidden;
-  font-size: 18rpx;
-  line-height: 1.3;
-  letter-spacing: $ls-label;
-  color: $ink-4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pick-cover-cat--on-tint {
-  color: $on-deep-2;
-}
-
-.pick-no {
-  position: absolute;
-  left: 12rpx;
-  top: 12rpx;
-  padding: 4rpx 10rpx;
-  background: $deep;
-  border-radius: $r-xs;
-  font-size: 16rpx;
-  color: $on-deep;
-}
-
-.pick-cover-tag {
-  position: absolute;
-  right: 12rpx;
-  top: 12rpx;
-  max-width: 58%;
-  padding: 4rpx 12rpx;
-  overflow: hidden;
-  background: $shell;
-  border-radius: $r-pill;
-  font-size: 16rpx;
-  color: $acc-1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pick-add {
-  position: absolute;
-  right: 12rpx;
-  bottom: 12rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64rpx;
-  height: 64rpx;
-  background: $brand-deep;
-  border-radius: 50%;
-  box-shadow: $shadow-card;
-}
-
-.pick-add-text {
-  font-size: $fs-body;
-  line-height: 1;
-  color: $on-solid;
-}
-
-.pick-add--inquiry {
-  background: $amber;
-}
-
-.pick-add--inquiry .pick-add-text {
-  font-size: $fs-micro;
-  color: $deep;
-}
-
 .pick-info {
   display: flex;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
   padding: $sp-2 $sp-2 $sp-3;
-}
-
-.pick-name {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: $fs-meta;
-  font-weight: 600;
-  line-height: 1.4;
-  color: $ink;
-  overflow-wrap: break-word;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.pick-sub {
-  display: -webkit-box;
-  margin-top: 6rpx;
-  overflow: hidden;
-  font-size: 20rpx;
-  line-height: 1.4;
-  color: $ink-3;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-}
-
-.pick-spec {
-  margin-top: 6rpx;
-  font-size: 20rpx;
-  line-height: 1.4;
-  color: $ink-4;
-  overflow-wrap: break-word;
-}
-
-.pick-pack {
-  margin-top: 4rpx;
-  font-size: 18rpx;
-  color: $ink-4;
 }
 
 .pick-foot {
   margin-top: auto;
   padding-top: $sp-2;
-}
-
-.pick-price {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4rpx;
-}
-
-.pick-cur {
-  font-size: 20rpx;
-  color: $acc-4;
-}
-
-.pick-amount {
-  font-family: $font-display;
-  font-size: $fs-h3;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  color: $acc-4;
-}
-
-.pick-unit {
-  font-size: 18rpx;
-  color: $ink-4;
-}
-
-.pick-inquiry {
-  font-size: $fs-meta;
-  font-weight: 600;
-  color: $brand-deep;
-}
-
-.pick-inquiry-sub {
-  margin-left: 8rpx;
-  font-size: 18rpx;
-  color: $ink-4;
 }
 
 /* 骨架：与真实卡同结构，加载完不跳版 */
@@ -2307,14 +2120,6 @@ function onShellRefresh(): void {
     padding: 12px 14px 16px;
   }
 
-  .pick-name {
-    font-size: 15px;
-  }
-
-  .pick-amount {
-    font-size: 24px;
-  }
-
   .cov-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
@@ -2349,10 +2154,6 @@ function onShellRefresh(): void {
 
   .cov-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .pick-name {
-    font-size: 16px;
   }
 }
 

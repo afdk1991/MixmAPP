@@ -531,44 +531,6 @@ function onShellRefresh(): void {
   color: $brand-deep;
 }
 
-/* ---------- 骨架 ---------- */
-.rs-hist-skeleton {
-  margin-top: $sp-3;
-}
-
-.rs-skel-row {
-  display: flex;
-  align-items: center;
-  padding: $sp-3;
-  margin-bottom: $sp-3;
-  background: $shell;
-  border-radius: $r-card;
-  box-shadow: $shadow-card;
-}
-
-.rs-skel-dot {
-  width: 14rpx;
-  height: 14rpx;
-  flex-shrink: 0;
-  border-radius: 50%;
-  margin-right: $sp-3;
-}
-
-.rs-skel-lines {
-  flex: 1;
-}
-
-.rs-skel-line {
-  height: 26rpx;
-  width: 70%;
-  margin-top: 12rpx;
-  border-radius: $r-xs;
-}
-
-.rs-skel-line--short {
-  width: 40%;
-}
-
 /* ---------- 页脚 ---------- */
 .footer {
   display: flex;

@@ -376,8 +376,4 @@ function markBroken(): void {
   letter-spacing: 0;
   white-space: nowrap;
 }
-
-.mx-product-card__status {
-  margin-top: $sp-1;
-}
 </style>

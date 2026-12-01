@@ -446,6 +446,7 @@ function mapError(e: unknown): string {
 
 .consequence-text {
   flex: 1;
+  min-width: 0;
   font-size: $fs-meta;
   line-height: 1.6;
   color: $ink-2;
@@ -477,6 +478,7 @@ function mapError(e: unknown): string {
 
 .keep-v {
   flex: 1;
+  min-width: 0;
   font-size: $fs-meta;
   line-height: 1.6;
   color: $ink-2;

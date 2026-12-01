@@ -1222,18 +1222,6 @@ onLoad((options) => {
   color: $ink-2;
 }
 
-.meta-line {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: 14rpx;
-}
-
-.meta-item {
-  margin-right: 24rpx;
-  font-size: $fs-micro;
-  color: $ink-3;
-}
-
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -1438,6 +1426,7 @@ onLoad((options) => {
 
 .spec-value {
   flex: 1;
+  min-width: 0;
   font-size: 28rpx;
   color: $acc-2;
   word-break: break-all;
@@ -1486,6 +1475,7 @@ onLoad((options) => {
 
 .enrich-spec-value {
   flex: 1;
+  min-width: 0;
   font-size: 26rpx;
   color: $acc-2;
   word-break: break-all;
@@ -1544,6 +1534,7 @@ onLoad((options) => {
 
 .enrich-prov-value {
   flex: 1;
+  min-width: 0;
   font-size: $fs-micro;
   color: $acc-2;
   word-break: break-all;
@@ -1859,72 +1850,6 @@ onLoad((options) => {
   color: $acc-4;
 }
 
-.bar-total {
-  flex: 1;
-}
-
-.bar-label {
-  display: block;
-  font-size: $fs-micro;
-  letter-spacing: 2rpx;
-  color: $ink-4;
-}
-
-.bar-state {
-  display: block;
-  margin-top: 2rpx;
-  font-size: $fs-body;
-  font-weight: 800;
-  letter-spacing: 1rpx;
-  color: $ink;
-}
-
-.bar-price {
-  display: block;
-  margin-top: 4rpx;
-  font-size: $fs-h3;
-  font-weight: 800;
-  line-height: 1.1;
-  color: $acc-4;
-}
-
-/* 借鉴电商吸底购买栏：左价格、右双按钮；主按钮用品牌深青，
- * 与页面里唯一的强调色一致，深浅主题都保持可读。 */
-.bar-btn {
-  height: 88rpx;
-  padding: 0 34rpx;
-  border-radius: $r-pill;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: 14rpx;
-}
-
-.bar-btn--block {
-  flex: 1;
-  margin-left: 0;
-}
-
-.bar-btn--ghost {
-  background: $shell;
-  border: 1rpx solid $paper-3;
-}
-
-.bar-btn--primary {
-  background: $brand-deep;
-  box-shadow: $shadow-card;
-}
-
-.bar-btn-text {
-  font-size: $fs-meta;
-  font-weight: 600;
-  letter-spacing: 0.5rpx;
-  color: $on-solid;
-}
-
-.bar-btn-text--ghost {
-  color: $ink;
-}
 
 /* ---------- 骨架 / 空态 ---------- */
 .loading {

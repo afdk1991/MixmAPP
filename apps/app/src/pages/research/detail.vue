@@ -609,6 +609,7 @@ onUnload(() => stopTimer());
 
 .report-h {
   flex: 1;
+  min-width: 0;
   display: block;
   font-family: $font-display;
   font-size: $fs-h3;
@@ -650,6 +651,7 @@ onUnload(() => stopTimer());
 
 .report-bullet-text {
   flex: 1;
+  min-width: 0;
   font-size: $fs-meta;
   line-height: $lh-body;
   color: $ink-2;
