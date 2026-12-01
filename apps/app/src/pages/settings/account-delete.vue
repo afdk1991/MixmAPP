@@ -9,7 +9,7 @@
 
     <!-- 风险与后果 -->
     <view class="sheet block">
-      <text class="block-title">注销后会发生什么</text>
+      <mx-section-header title="注销后会发生什么" hint="以下后果不可恢复，请逐条确认。" />
       <view class="rule" />
       <view class="consequence">
         <text class="consequence-dot mono">!</text>
@@ -29,97 +29,94 @@
       </view>
     </view>
 
-    <!-- 服务端仍保留什么 -->
+    <!-- 服务端仍保留什么：保留/清除口径由后端决定，页面只做说明 -->
     <view class="sheet block">
-      <text class="block-title">服务端仍保留的订单凭证</text>
-      <text class="block-lede">为履约、售后与对账需要，订单不会删行，仅保留以下最小字段：</text>
+      <mx-section-header
+        title="服务端仍保留的订单凭证"
+        hint="为履约、售后与对账需要，订单不会删行，仅保留以下最小字段。"
+      />
       <view class="rule" />
       <view class="keep-row"><text class="keep-k mono">保留</text><text class="keep-v">订单号、金额（含优惠与实付）、商品快照（商品、标题、数量、单价）</text></view>
       <view class="keep-row"><text class="keep-k mono">保留</text><text class="keep-v">下单 / 支付 / 发货 / 完成时间、订单状态、支付流水号与金额</text></view>
       <view class="keep-row keep-row--last"><text class="keep-k mono">清除</text><text class="keep-v">姓名、手机号、地址文本、备注、经纬度等可定位字段，以及账号资料、绑定标识、收货地址、收藏、购物车、设备快照与登录凭证</text></view>
     </view>
 
-    <!-- 身份校验 + 二次确认 -->
+    <!-- 身份校验 + 二次确认：加载 / 错误 / 方式表单三态 -->
     <view class="sheet form">
-      <view v-if="optionsLoading" class="loading-inline">
-        <view class="mx-spinner" />
-        <text class="hint">正在读取可用的校验方式…</text>
-      </view>
+      <mx-state v-if="optionsLoading" variant="loading" title="正在读取可用的校验方式…" />
+      <mx-state
+        v-else-if="!methods.length"
+        variant="error"
+        title="校验方式读取失败"
+        :text="error || '服务端未返回可用的校验方式'"
+        action-text="重试"
+        @action="loadOptions"
+      />
       <block v-else>
         <view v-if="methods.length > 1" class="mode">
-          <view
+          <mx-chip
             v-for="m in methods"
             :key="m"
-            class="mode-tab"
-            :class="{ 'mode-tab--on': method === m }"
-            hover-class="is-press"
-            @tap="switchMethod(m)"
-          >
-            <text class="mode-label">{{ METHOD_LABEL[m] }}</text>
-            <view class="mode-line" />
-          </view>
-        </view>
-
-        <!-- 密码方式 -->
-        <view v-if="method === 'password'" class="field-block">
-          <text class="label">当前密码</text>
-          <input
-            class="field"
-            password
-            placeholder="请输入当前账号密码"
-            placeholder-class="field-ph"
-            confirm-type="done"
-            v-model="password"
-            @confirm="submit"
+            :label="METHOD_LABEL[m]"
+            :active="method === m"
+            @select="switchMethod(m)"
           />
         </view>
 
+        <!-- 密码方式 -->
+        <mx-field
+          v-if="method === 'password'"
+          v-model="password"
+          label="当前密码"
+          :password="true"
+          placeholder="请输入当前账号密码"
+          confirm-type="done"
+          class="form-field"
+          @enter="submit"
+        />
+
         <!-- 短信验证码方式 -->
         <block v-else-if="method === 'sms'">
-          <view class="field-block">
-            <text class="label">绑定手机</text>
-            <text class="phone mono">{{ options?.phone ?? '未绑定手机号' }}</text>
-          </view>
-          <view class="field-block">
-            <text class="label">短信验证码</text>
-            <view class="code-row">
-              <input
-                class="field code-input"
-                type="number"
-                maxlength="6"
-                placeholder="6 位验证码"
-                placeholder-class="field-ph"
-                confirm-type="done"
-                v-model="code"
-                @confirm="submit"
-              />
-              <view
-                class="code-btn"
-                :class="{ 'code-btn--off': counting || sending }"
-                hover-class="is-press"
-                @tap="sendCode"
-              >
-                <text class="code-btn-text mono">
-                  {{ counting ? `${countdown}s` : sending ? '发送中' : '获取验证码' }}
-                </text>
-              </view>
+          <mx-list-row title="绑定手机" :value="options?.phone ?? '未绑定手机号'" />
+          <view class="code-row">
+            <mx-field
+              v-model="code"
+              label="短信验证码"
+              type="number"
+              :maxlength="6"
+              placeholder="6 位验证码"
+              confirm-type="done"
+              class="code-input"
+              @enter="submit"
+            />
+            <view
+              class="code-btn"
+              :class="{ 'code-btn--off': counting || sending }"
+              hover-class="is-press"
+              @tap="sendCode"
+            >
+              <text class="code-btn-text mono">
+                {{ counting ? `${countdown}s` : sending ? '发送中' : '获取验证码' }}
+              </text>
             </view>
           </view>
           <text v-if="devCode" class="dev-hint">开发态验证码：{{ devCode }}</text>
         </block>
 
-        <!-- 设备确认方式 -->
+        <!-- 设备确认方式：读取最近登录设备快照，缺快照时明确提示，不伪造通过 -->
         <block v-else>
-          <view class="field-block">
-            <text class="label">最近登录设备</text>
-            <view v-if="deviceInfo" class="device-card">
-              <view class="device-row"><text class="device-k">机型</text><text class="device-v">{{ deviceInfo.model || '—' }}</text></view>
-              <view class="device-row"><text class="device-k">系统</text><text class="device-v">{{ deviceOsText }}</text></view>
-              <view class="device-row"><text class="device-k">网络</text><text class="device-v">{{ networkTypeLabel(deviceInfo.networkType) }}</text></view>
-              <view class="device-row device-row--last"><text class="device-k">最近在线</text><text class="device-v mono">{{ lastSeenText }}</text></view>
-            </view>
-            <text v-else class="hint">未读取到最近登录设备快照；请确认当前设备即常用设备后继续。</text>
+          <view v-if="deviceInfo" class="device-card">
+            <mx-list-row title="机型" :value="deviceInfo.model || '—'" />
+            <mx-list-row title="系统" :value="deviceOsText" />
+            <mx-list-row title="网络" :value="networkTypeLabel(deviceInfo.networkType)" />
+            <mx-list-row title="最近在线" :value="lastSeenText" />
           </view>
+          <mx-state
+            v-else
+            variant="empty"
+            title="未读取到最近登录设备快照"
+            text="请确认当前设备即常用设备后继续。"
+          />
           <view
             class="btn btn--ghost btn--sm device-challenge"
             :class="{ 'btn--disabled': challengeReady }"
@@ -131,35 +128,28 @@
         </block>
 
         <!-- 二次确认口令 -->
-        <view class="field-block confirm-block">
-          <text class="label">二次确认</text>
-          <text class="confirm-hint">请逐字输入「注销」，确认你已知晓上述后果并申请永久删除账号。</text>
-          <input
-            class="field"
-            placeholder="输入「注销」二字"
-            placeholder-class="field-ph"
-            confirm-type="done"
-            v-model="confirmText"
-            @confirm="submit"
-          />
-        </view>
+        <mx-field
+          v-model="confirmText"
+          label="二次确认"
+          hint="请逐字输入「注销」，确认你已知晓上述后果并申请永久删除账号。"
+          placeholder="输入「注销」二字"
+          confirm-type="done"
+          class="form-field confirm-block"
+          @enter="submit"
+        />
 
-        <view v-if="error" class="mx-error-row">
-          <text class="mx-error-mark">!</text>
-          <text class="mx-error-text">{{ error }}</text>
-        </view>
-
-        <view
-          class="btn btn--deep btn--block submit"
-          :class="{ 'btn--disabled': submitting }"
-          hover-class="is-press"
-          @tap="submit"
-        >
-          <text class="submit-text">{{ submitting ? '提交中…' : '确认注销账号' }}</text>
-        </view>
+        <mx-state v-if="error" variant="error" :text="error" />
         <text class="foot-note">提交后服务端将校验身份；校验失败不会删除任何数据，可原地重试。</text>
       </block>
     </view>
+
+    <!-- 吸底危险提交：校验失败不删数据，由服务端返回后原地重试 -->
+    <mx-action-bar
+      primary-text="确认注销账号"
+      primary-kind="danger"
+      :primary-disabled="submitting"
+      @primary="submit"
+    />
 
     <text class="foot mono">MIXMAPP · ACCOUNT DELETION</text>
   </view>
@@ -183,7 +173,12 @@ import {
 import { getDeviceSnapshot, networkTypeLabel } from '../../device';
 import { session } from '../../stores/session';
 import { ROUTES } from '../../routes';
-import MxBar from '../../components/mx-bar/mx-bar.vue';
+import MxSectionHeader from '../../components/mx-section-header/mx-section-header.vue';
+import MxChip from '../../components/mx-chip/mx-chip.vue';
+import MxField from '../../components/mx-field/mx-field.vue';
+import MxListRow from '../../components/mx-list-row/mx-list-row.vue';
+import MxState from '../../components/mx-state/mx-state.vue';
+import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
 
 const METHOD_ORDER: AccountDeletionMethod[] = ['password', 'sms', 'device'];
 
@@ -393,10 +388,10 @@ function mapError(e: unknown): string {
 .page {
   min-height: 100vh;
   background: $paper;
-  padding: $sp-4 $sp-4 calc($sp-8 + var(--mx-safe-bottom) + var(--mx-ime-bottom));
+  /* 吸底确认注销占用底部空间 */
+  padding: $sp-4 $sp-4 calc(200rpx + var(--mx-safe-bottom) + var(--mx-ime-bottom));
 }
 
-/* ---------- 页眉：eyebrow + 风险说明一行（页面名在 mx-bar，这里不重复） ---------- */
 .head {
   margin-bottom: $sp-4;
 }
@@ -405,39 +400,14 @@ function mapError(e: unknown): string {
   margin-top: 8rpx;
 }
 
-/* ---------- 内容块 ---------- */
 .block {
   margin-top: $sp-3;
   padding: $sp-4;
 }
 
-.block-title {
-  display: block;
-  margin-top: 12rpx;
-  font-family: $font-display;
-  font-size: $fs-h2;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  @include mx-gradient-text;
-}
-
-.block-lede {
-  display: block;
-  margin-top: 10rpx;
-  font-size: $fs-meta;
-  line-height: 1.6;
-  color: $ink-3;
-}
-
 .block .rule {
-  margin-top: $sp-3;
-}
-
-.loading-inline {
-  display: flex;
-  align-items: center;
-  gap: $sp-3;
-  margin-top: 12rpx;
+  margin-top: $sp-2;
+  margin-bottom: $sp-2;
 }
 
 /* ---------- 后果清单 ---------- */
@@ -511,66 +481,29 @@ function mapError(e: unknown): string {
 
 .mode {
   display: flex;
+  flex-wrap: wrap;
+  gap: $sp-2;
   margin-bottom: $sp-4;
-  border-bottom: 1rpx solid $paper-3;
 }
 
-.mode-tab {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.mode-label {
-  padding: 20rpx 0 16rpx;
-  font-family: $font-mono;
-  font-size: $fs-meta;
-  letter-spacing: 0.5rpx;
-  color: $ink-3;
-}
-
-.mode-tab--on .mode-label {
-  color: $ink;
-  font-weight: 600;
-}
-
-.mode-line {
-  width: 64rpx;
-  height: 3rpx;
-  border-radius: 3rpx;
-  background: transparent;
-}
-
-.mode-tab--on .mode-line {
-  background: $brand-deep;
-}
-
-.field-block {
-  & + .field-block {
-    margin-top: $sp-3;
-  }
-}
-
-.phone {
-  display: block;
-  margin-top: 10rpx;
-  font-size: $fs-meta;
-  color: $ink;
+.form-field {
+  margin-top: $sp-3;
 }
 
 .code-row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  margin-top: $sp-3;
 }
 
 .code-input {
   flex: 1;
+  min-width: 0;
 }
 
 .code-btn {
   margin-left: 14rpx;
-  height: 96rpx;
+  height: 72rpx;
   padding: 0 24rpx;
   border-radius: $r-control;
   background: $brand-deep;
@@ -601,73 +534,27 @@ function mapError(e: unknown): string {
   color: $amber;
 }
 
-/* ---------- 设备快照 ---------- */
+/* ---------- 设备快照（mx-list-row 组合） ---------- */
 .device-card {
-  margin-top: 10rpx;
-  padding: 18rpx 20rpx;
+  margin-top: $sp-2;
   border: 1rpx solid $paper-3;
   border-radius: $r-control;
   background: $shell;
-}
-
-.device-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 10rpx 0;
-  border-bottom: 1rpx solid $paper-2;
-}
-
-.device-row--last {
-  border-bottom: none;
-}
-
-.device-k {
-  flex-shrink: 0;
-  margin-right: $sp-3;
-  font-size: $fs-micro;
-  color: $ink-3;
-}
-
-.device-v {
-  flex: 1;
-  font-size: $fs-micro;
-  line-height: 1.5;
-  color: $ink;
-  text-align: right;
-  word-break: break-all;
+  overflow: hidden;
 }
 
 .device-challenge {
   margin-top: $sp-3;
-  align-self: flex-start;
 }
 
-/* ---------- 二次确认 ---------- */
+.btn-text {
+  font-size: $fs-meta;
+  color: $acc-2;
+}
+
 .confirm-block {
-  margin-top: $sp-4;
   padding-top: $sp-3;
   border-top: 1rpx solid $paper-3;
-}
-
-.confirm-hint {
-  display: block;
-  margin-bottom: 10rpx;
-  font-size: $fs-micro;
-  line-height: 1.6;
-  color: $ink-3;
-}
-
-/* ---------- 提交 ---------- */
-.submit {
-  margin-top: $sp-4;
-}
-
-.submit-text {
-  font-size: $fs-body;
-  font-weight: 800;
-  letter-spacing: 2rpx;
-  color: $on-solid;
 }
 
 .foot-note {

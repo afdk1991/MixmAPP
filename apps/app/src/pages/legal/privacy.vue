@@ -237,6 +237,24 @@
       <text class="para">我们会在收到请求并完成身份核实后处理；涉及删除账号的请求，处理完成后本机登录状态失效。</text>
     </view>
 
+    <!-- ===== 本机同意记录：只读取 privacy.ts 已有记录，不新增数据收集 ===== -->
+    <view id="s15" class="sec">
+      <text class="sec-name">本机同意记录</text>
+      <text class="para">以下记录保存在本机，并随注册请求上报服务端留痕；用于确认同意发生在哪个政策版本与环节。清理解除本机数据后记录会消失。</text>
+      <view class="prow">
+        <text class="prow-k mono">政策版本</text>
+        <text class="prow-v">{{ consentText.version }}</text>
+      </view>
+      <view class="prow">
+        <text class="prow-k mono">同意时间</text>
+        <text class="prow-v">{{ consentText.at }}</text>
+      </view>
+      <view class="prow">
+        <text class="prow-k mono">取得环节</text>
+        <text class="prow-v">{{ consentText.source }}</text>
+      </view>
+    </view>
+
     <view v-if="gate" class="mx-sticky-bar gate-bar">
       <view class="btn btn--quiet btn--sm gate-decline" hover-class="is-press" @tap="decline">
         <text class="btn-text btn-text--dark">暂不同意</text>
@@ -250,15 +268,30 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
-import { PRIVACY_POLICY_VERSION, recordPrivacyConsent } from '../../privacy';
+import { PRIVACY_POLICY_VERSION, currentPrivacyConsent, recordPrivacyConsent } from '../../privacy';
 
 /** gate = 首启同意模式（无返回栏、底部固定同意条）；否则为回看模式 */
 const gate = ref(false);
 const policyVersion = PRIVACY_POLICY_VERSION;
+
+/** 同意记录只读取隐私模块已有的本机凭证，不在本页新增收集项。 */
+const consentRecord = ref(currentPrivacyConsent());
+const consentText = computed(() => {
+  const r = consentRecord.value;
+  if (!r) return { version: '未记录', at: '未记录', source: '未记录' };
+  return {
+    version:
+      r.version === PRIVACY_POLICY_VERSION
+        ? `${r.version}（当前版本）`
+        : `${r.version}（旧版本，已失效）`,
+    at: r.at || '未记录',
+    source: r.source || '未记录',
+  };
+});
 
 /** 章节锚点：目录 chips 与正文 id 一一对应，改章节时两处一起改 */
 const SECTIONS = [
@@ -276,6 +309,7 @@ const SECTIONS = [
   { id: 's12', label: '事件通知' },
   { id: 's13', label: '变更生效' },
   { id: 's14', label: '联系我们' },
+  { id: 's15', label: '同意记录' },
 ] as const;
 
 /** 目录跳转：先取目标相对视口的位置，再叠加当前滚动量，跨 H5 / 壳内都能落位。 */
@@ -402,6 +436,7 @@ function agree(): void {
   // 仅当 privacy.ts 的 PRIVACY_GATE_MODE 为 'launch' 时才会走到这个启动门禁；
   // 默认 'register' 下同意是在注册页勾选完成并随注册请求上报服务端。
   void recordPrivacyConsent('launch:gate');
+  consentRecord.value = currentPrivacyConsent();
   uni.reLaunch({ url: ROUTES.home });
 }
 

@@ -327,7 +327,7 @@ function sitemapXml(categories, productIds) {
   const urls = [
     { loc: `${SITE_BASE}/`, changefreq: 'daily', priority: '1.0' },
     { loc: `${SITE_BASE}/mall`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${SITE_BASE}/privacy`, changefreq: 'monthly', priority: '0.3' },
+    { loc: `${SITE_BASE}/privacy/`, changefreq: 'monthly', priority: '0.3' },
   ];
   for (const item of categories) {
     urls.push({ loc: `${SITE_BASE}/mall/category/${esc(item.code)}`, changefreq: 'weekly', priority: '0.8' });
@@ -382,7 +382,7 @@ const siteHead = headTags({
   title: `${SITE_NAME} · 工业标准件 B2B 在线采购`,
   description: HOME_DESCRIPTION,
   canonical: `${SITE_BASE}/`,
-  ogImage: '',
+  ogImage: `${SITE_BASE}/static/logo-192.png`,
   jsonLdBlocks: [
     {
       id: 'mx-jsonld-static-org',

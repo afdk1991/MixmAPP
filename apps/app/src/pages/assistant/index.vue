@@ -7,55 +7,77 @@
       <text class="sub mono">{{ assistantStateLabel }}</text>
     </view>
 
-    <view v-if="aiLive && aiState === 'dev'" class="demo-note">
-      <text class="demo-note-text">开发态回显：配置 AI_PROVIDER / AI_API_KEY 后自动切换真实模型。</text>
-    </view>
+    <mx-state
+      v-if="metaLoading"
+      variant="loading"
+      title="正在确认 AI 能力"
+      text="读取服务端能力开关后再决定是否开放对话。"
+    />
 
-    <view v-if="!aiLive" class="demo-note demo-note--off">
-      <text class="demo-note-text">AI 服务未在当前环境开通；配置 AI_PROVIDER / AI_API_KEY 后再使用对话。</text>
-    </view>
+    <mx-state
+      v-else-if="!aiLive"
+      variant="empty"
+      mark="—"
+      title="AI 助手未开通"
+      text="当前环境未开通 AI（disabled/off）；不渲染对话流，也不补假历史消息。配置 AI_PROVIDER / AI_API_KEY 后启用。"
+    />
 
-    <view v-if="aiLive" class="stream">
-      <view v-for="(line, i) in lines" :key="i" class="bubble-wrap" :class="`bubble-wrap--${line.role}`">
-        <view class="bubble" :class="`bubble--${line.role}`">
-          <text class="bubble-text">{{ line.content }}</text>
-        </view>
+    <template v-else>
+      <view v-if="aiState === 'dev'" class="demo-note">
+        <text class="demo-note-text">开发态回显：配置 AI_PROVIDER / AI_API_KEY 后自动切换真实模型。</text>
       </view>
-      <view v-if="sending" class="bubble-wrap bubble-wrap--assistant">
-        <view class="bubble bubble--assistant">
-          <text class="bubble-text">正在输入…</text>
-        </view>
-      </view>
-    </view>
 
-    <text v-if="error" class="mx-field-error">{{ error }}</text>
-
-    <view v-if="aiLive" class="composer">
-      <input
-        class="composer-input"
-        type="text"
-        maxlength="500"
-        placeholder="输入问题，回车发送"
-        placeholder-class="field-ph"
-        confirm-type="done"
-        v-model="draft"
-        @confirm="send"
+      <mx-state
+        v-if="lines.length === 0"
+        variant="empty"
+        mark="∅"
+        title="还没有对话"
+        text="输入问题开始一轮对话；回复由服务端 AI 能力返回。"
       />
-      <view
-        class="composer-btn"
-        :class="{ 'composer-btn--off': sending || !draft.trim() }"
-        hover-class="is-press"
-        @tap="send"
-      >
-        <text class="composer-btn-text">{{ sending ? '…' : '发送' }}</text>
+
+      <view v-else class="stream">
+        <view v-for="(line, i) in lines" :key="i" class="bubble-wrap" :class="`bubble-wrap--${line.role}`">
+          <view class="bubble" :class="`bubble--${line.role}`">
+            <text class="bubble-text">{{ line.content }}</text>
+          </view>
+        </view>
+        <view v-if="sending" class="bubble-wrap bubble-wrap--assistant">
+          <view class="bubble bubble--assistant">
+            <text class="bubble-text">正在输入…</text>
+          </view>
+        </view>
       </view>
-    </view>
+
+      <text v-if="error" class="mx-field-error">{{ error }}</text>
+
+      <view class="composer">
+        <input
+          class="composer-input"
+          type="text"
+          maxlength="500"
+          placeholder="输入问题，回车发送"
+          placeholder-class="field-ph"
+          confirm-type="done"
+          v-model="draft"
+          @confirm="send"
+        />
+        <view
+          class="composer-btn"
+          :class="{ 'composer-btn--off': sending || !draft.trim() }"
+          hover-class="is-press"
+          @tap="send"
+        >
+          <text class="composer-btn-text">{{ sending ? '…' : '发送' }}</text>
+        </view>
+      </view>
+    </template>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import MxState from '../../components/mx-state/mx-state.vue';
 import {
   ApiError,
   applyMetaThirdParty,
@@ -69,6 +91,7 @@ type ChatLine = { role: 'user' | 'assistant'; content: string };
 
 const aiState = ref(providerState('ai'));
 const aiLive = ref(providerLive('ai'));
+const metaLoading = ref(true);
 const assistantStateLabel = computed(() => {
   if (!aiLive.value) return 'DISABLED';
   return aiState.value === 'dev' ? 'DEV ECHO' : 'LIVE AI';
@@ -82,21 +105,23 @@ async function loadMeta(): Promise<void> {
     aiLive.value = providerLive('ai');
   } catch {
     // 元信息未读取到保持保守关闭，不把未开通能力误判为可对话。
+    aiLive.value = false;
+  } finally {
+    metaLoading.value = false;
   }
 }
 
 onLoad(() => void loadMeta());
 
-const lines = ref<ChatLine[]>([
-  { role: 'assistant', content: '你好，我是 MixmAPP 智能助手。输入问题开始对话。' },
-]);
+// 不预置任何假欢迎消息：只有服务端能力 live 时才渲染输入与消息流。
+const lines = ref<ChatLine[]>([]);
 const draft = ref('');
 const sending = ref(false);
 const error = ref('');
 
 async function send(): Promise<void> {
   const text = draft.value.trim();
-  if (!text || sending.value) return;
+  if (!aiLive.value || !text || sending.value) return;
   error.value = '';
   lines.value.push({ role: 'user', content: text });
   draft.value = '';
@@ -146,14 +171,6 @@ async function send(): Promise<void> {
   font-size: $fs-micro;
   line-height: 1.5;
   color: $ink-3;
-}
-
-.demo-note--off {
-  background: $amber-soft;
-}
-
-.demo-note--off .demo-note-text {
-  color: $amber;
 }
 
 .stream {

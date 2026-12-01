@@ -69,88 +69,46 @@
 
       <!-- ---------- 设备与网络（契约 docs/39 §6，仅登录态渲染） ---------- -->
       <view class="sec">
-        <view class="sec-head">
-          <text class="eyebrow">DEVICE</text>
-          <text class="sec-title">设备与网络</text>
-        </view>
+        <mx-section-header title="设备与网络" hint="仅在登录态采集，用于设备风控与售后定位。" />
         <view class="rule" />
-        <view class="row">
-          <text class="k">设备号</text>
-          <view class="v device-id">
-            <text class="device-id-text mono">{{ shortDeviceId(deviceSnapshot?.deviceId) }}</text>
-            <text class="device-copy mono" hover-class="is-press" @tap="copyDeviceId">复制</text>
-          </view>
-        </view>
-        <view class="row">
-          <text class="k">机型</text>
-          <text class="v">{{ deviceSnapshot?.model || '—' }}</text>
-        </view>
-        <view class="row">
-          <text class="k">系统</text>
-          <text class="v">{{ deviceOsText || '—' }}</text>
-        </view>
-        <view class="row">
-          <text class="k">IP 地址</text>
-          <text class="v device-id-text mono">{{ deviceIpText }}</text>
-        </view>
-        <view class="row">
-          <text class="k">网络类型</text>
-          <text class="v">{{ deviceNetworkText }}</text>
-        </view>
-        <view v-if="deviceSnapshot?.carrier" class="row">
-          <text class="k">运营商</text>
-          <text class="v">{{ deviceSnapshot.carrier }}</text>
-        </view>
-        <view class="row row--last">
-          <text class="k">采集时间</text>
-          <text class="v mono">{{ deviceUpdatedText }}</text>
-        </view>
+        <mx-list-row title="设备号">
+          <template #action>
+            <view class="device-id">
+              <text class="device-id-text mono">{{ shortDeviceId(deviceSnapshot?.deviceId) }}</text>
+              <text class="device-copy mono" hover-class="is-press" @tap="copyDeviceId">复制</text>
+            </view>
+          </template>
+        </mx-list-row>
+        <mx-list-row title="机型" :value="deviceSnapshot?.model || '—'" />
+        <mx-list-row title="系统" :value="deviceOsText || '—'" />
+        <mx-list-row title="IP 地址" :value="deviceIpText" />
+        <mx-list-row title="网络类型" :value="deviceNetworkText" />
+        <mx-list-row v-if="deviceSnapshot?.carrier" title="运营商" :value="deviceSnapshot.carrier" />
+        <mx-list-row title="采集时间" :value="deviceUpdatedText" />
       </view>
 
       <!-- ---------- 身份 ---------- -->
       <view class="sec">
-        <view class="sec-head">
-          <text class="eyebrow">IDENTITY</text>
-          <text class="sec-title">身份</text>
-        </view>
+        <mx-section-header title="身份" hint="账号身份与第三方绑定状态。" />
         <view class="rule" />
-        <view class="row">
-          <text class="k">昵称</text>
-          <text class="v">{{ user.nickname }}</text>
-        </view>
-        <view class="row">
-          <text class="k">用户名</text>
-          <text class="v">{{ user.username ?? '未设置' }}</text>
-        </view>
-        <view class="row">
-          <text class="k">手机号</text>
-          <text class="v mono">{{ user.phone ?? '未绑定' }}</text>
-        </view>
-        <view class="row">
-          <text class="k">邮箱</text>
-          <text class="v">{{ user.email ?? '未绑定' }}</text>
-        </view>
-        <view class="row" :class="{ 'row--last': !user.bindings.length }">
-          <text class="k">第三方绑定</text>
-          <text class="v">{{ bindingText }}</text>
-        </view>
+        <mx-list-row title="昵称" :value="user.nickname" />
+        <mx-list-row title="用户名" :value="user.username ?? '未设置'" />
+        <mx-list-row title="手机号" :value="user.phone ?? '未绑定'" />
+        <mx-list-row title="邮箱" :value="user.email ?? '未绑定'" />
+        <mx-list-row title="第三方绑定" :value="bindingText" />
         <view v-if="user.bindings.length" class="bind-actions">
-          <text
+          <mx-chip
             v-for="b in user.bindings"
             :key="b"
-            class="bind-chip mono"
-            hover-class="is-press"
-            @tap="unbind(b)"
-          >解绑 {{ bindingLabel(b) }}</text>
+            :label="`解绑 ${bindingLabel(b)}`"
+            @select="unbind(b)"
+          />
         </view>
       </view>
 
       <!-- ---------- 资料编辑 ---------- -->
       <view class="sec">
-        <view class="sec-head">
-          <text class="eyebrow">PROFILE</text>
-          <text class="sec-title">资料编辑</text>
-        </view>
+        <mx-section-header title="资料编辑" hint="头像、昵称与简介；头像走现有媒体上传链路。" />
         <view class="rule" />
 
         <view class="avatar-row">
@@ -167,30 +125,27 @@
             <text class="hint">JPG / PNG / WebP，≤ 5MB；未配置云存储时落到本机存储回退。</text>
             <text v-if="avatarError" class="mx-field-error">{{ avatarError }}</text>
           </view>
-          <input ref="fileInput" type="file" accept="image/*" class="avatar-file" @change="onAvatarPicked" />
         </view>
 
-        <text class="label mt">昵称</text>
-        <input
-          class="field"
-          type="text"
-          maxlength="24"
-          placeholder="展示昵称（1–24 字）"
-          placeholder-class="field-ph"
-          confirm-type="done"
+        <mx-field
           v-model="profileNickname"
-          @confirm="saveProfile"
+          label="昵称"
+          :maxlength="24"
+          :error="profileError"
+          placeholder="展示昵称（1–24 字）"
+          confirm-type="done"
+          class="form-field"
+          @enter="saveProfile"
         />
-        <text class="label mt">简介</text>
-        <textarea
-          class="field field--area"
-          maxlength="160"
-          placeholder="一句话介绍自己（可选）"
-          placeholder-class="field-ph"
+        <mx-field
           v-model="profileBio"
+          label="简介"
+          :maxlength="160"
+          multiline
+          placeholder="一句话介绍自己（可选）"
+          class="form-field"
         />
         <text v-if="profileSaved" class="notice-inline">{{ profileSaved }}</text>
-        <text v-if="profileError" class="mx-field-error">{{ profileError }}</text>
         <view class="btn btn--deep btn--block mt-l" hover-class="is-press" @tap="saveProfile">
           <text class="btn-text">{{ profileSaving ? '保存中…' : '保存资料' }}</text>
         </view>
@@ -198,35 +153,33 @@
 
       <!-- ---------- 账号完善：手机 / 邮箱补绑 ---------- -->
       <view v-if="!user.phone || !user.email" class="sec">
-        <view class="sec-head">
-          <text class="eyebrow">RECOVERY</text>
-          <text class="sec-title">账号完善</text>
-        </view>
+        <mx-section-header
+          title="账号完善"
+          hint="绑定后可凭手机验证码或邮箱密码找回账号；缺一种找回方式存在登录风险。"
+        />
         <view class="rule" />
-        <text class="hint">绑定后可凭手机验证码或邮箱密码找回账号；缺一种找回方式存在登录风险。</text>
 
         <!-- 手机补绑 -->
         <view v-if="!user.phone" class="bind-block">
-          <text class="label mt">手机号</text>
-          <input
-            class="field"
-            type="number"
-            maxlength="11"
-            placeholder="用于绑定与登录的手机号"
-            placeholder-class="field-ph"
-            confirm-type="next"
+          <mx-field
             v-model="bindPhoneInput"
+            label="手机号"
+            type="number"
+            :maxlength="11"
+            placeholder="用于绑定与登录的手机号"
+            confirm-type="next"
           />
           <view class="code-row">
-            <input
-              class="field code-input"
-              type="number"
-              maxlength="6"
-              placeholder="6 位验证码"
-              placeholder-class="field-ph"
-              confirm-type="done"
+            <mx-field
               v-model="bindPhoneCode"
-              @confirm="bindPhoneSubmit"
+              label="验证码"
+              type="number"
+              :maxlength="6"
+              :error="bindPhoneError"
+              placeholder="6 位验证码"
+              confirm-type="done"
+              class="code-input"
+              @enter="bindPhoneSubmit"
             />
             <view
               class="code-btn"
@@ -240,7 +193,6 @@
             </view>
           </view>
           <text v-if="bindPhoneDevCode" class="dev-hint">开发态验证码：{{ bindPhoneDevCode }}（正式环境不显示）</text>
-          <text v-if="bindPhoneError" class="mx-field-error">{{ bindPhoneError }}</text>
           <view class="btn btn--ghost btn--block mt-s" hover-class="is-press" @tap="bindPhoneSubmit">
             <text class="btn-text btn-text--dark">{{ bindPhoneSubmitting ? '绑定中…' : '绑定手机号' }}</text>
           </view>
@@ -248,27 +200,23 @@
 
         <!-- 邮箱补绑 -->
         <view v-if="!user.email" class="bind-block">
-          <text class="label mt">邮箱</text>
-          <input
-            class="field"
-            type="text"
-            maxlength="254"
-            placeholder="用于绑定与登录的邮箱"
-            placeholder-class="field-ph"
-            confirm-type="next"
+          <mx-field
             v-model="bindEmailInput"
+            label="邮箱"
+            :maxlength="254"
+            placeholder="用于绑定与登录的邮箱"
+            confirm-type="next"
           />
-          <text class="label mt">账号密码</text>
-          <input
-            class="field"
-            password
-            placeholder="校验当前账号密码（至少 8 位，含字母与数字）"
-            placeholder-class="field-ph"
-            confirm-type="done"
+          <mx-field
             v-model="bindEmailPassword"
-            @confirm="bindEmailSubmit"
+            label="账号密码"
+            :password="true"
+            :error="bindEmailError"
+            placeholder="校验当前账号密码（至少 8 位，含字母与数字）"
+            confirm-type="done"
+            class="form-field"
+            @enter="bindEmailSubmit"
           />
-          <text v-if="bindEmailError" class="mx-field-error">{{ bindEmailError }}</text>
           <view class="btn btn--ghost btn--block mt-s" hover-class="is-press" @tap="bindEmailSubmit">
             <text class="btn-text btn-text--dark">{{ bindEmailSubmitting ? '绑定中…' : '绑定邮箱' }}</text>
           </view>
@@ -277,55 +225,38 @@
 
       <!-- ---------- 资产 ---------- -->
       <view class="sec">
-        <view class="sec-head">
-          <text class="eyebrow">ASSETS</text>
-          <text class="sec-title">资产</text>
-        </view>
+        <mx-section-header title="资产" hint="通行证编号与注册时间。" />
         <view class="rule" />
-        <view class="row">
-          <text class="k">通行证公民编号</text>
-          <text class="v v--mono mono">{{ user.accountNo }}</text>
-        </view>
-        <view class="row">
-          <text class="k">数字 ID</text>
-          <text class="v v--mono mono">{{ user.id }}</text>
-        </view>
-        <view class="row row--last">
-          <text class="k">注册时间</text>
-          <text class="v mono">{{ createdText }}</text>
-        </view>
+        <mx-list-row title="通行证公民编号" :value="user.accountNo" />
+        <mx-list-row title="数字 ID" :value="user.id" />
+        <mx-list-row title="注册时间" :value="createdText" />
       </view>
 
       <!-- ---------- 游客升级 ---------- -->
       <view v-if="user.isGuest" class="sec upgrade">
-        <view class="sec-head">
-          <text class="eyebrow">UPGRADE</text>
-          <text class="sec-title">升级为正式账号</text>
-        </view>
+        <mx-section-header
+          title="升级为正式账号"
+          hint="补设用户名与密码后，换设备也能用「用户名 + 密码」登录。"
+        />
         <view class="rule" />
-        <text class="hint">补设用户名与密码后，换设备也能用「用户名 + 密码」登录。</text>
-        <text class="label mt">用户名</text>
-        <input
-          class="field"
-          type="text"
-          maxlength="20"
-          placeholder="用户名（2–20 个字符，中文/字母/数字/下划线）"
-          placeholder-class="field-ph"
-          confirm-type="next"
+        <mx-field
           v-model="upUsername"
+          label="用户名"
+          :maxlength="20"
+          placeholder="用户名（2–20 个字符，中文/字母/数字/下划线）"
+          confirm-type="next"
         />
-        <text class="label mt">密码</text>
-        <input
-          class="field"
-          password
-          placeholder="密码（至少 8 位，含字母与数字）"
-          placeholder-class="field-ph"
-          confirm-type="done"
+        <mx-field
           v-model="upPassword"
-          @confirm="upgradeGuest"
+          label="密码"
+          :password="true"
+          :error="upError"
+          hint="不得使用管理员、官方、政府机关等名称。"
+          placeholder="密码（至少 8 位，含字母与数字）"
+          confirm-type="done"
+          class="form-field"
+          @enter="upgradeGuest"
         />
-        <text class="hint mt-s">不得使用管理员、官方、政府机关等名称。</text>
-        <text v-if="upError" class="mx-field-error">{{ upError }}</text>
         <view class="btn btn--deep btn--block mt-l" hover-class="is-press" @tap="upgradeGuest">
           <text class="btn-text">{{ upgrading ? '提交中…' : '设置用户名与密码' }}</text>
         </view>
@@ -333,10 +264,7 @@
 
       <!-- ---------- 入口 ---------- -->
       <view class="sec">
-        <view class="sec-head">
-          <text class="eyebrow">ENTRIES</text>
-          <text class="sec-title">入口</text>
-        </view>
+        <mx-section-header title="入口" hint="常用购物、助手与设置入口。" />
         <view class="rule" />
         <!-- 借鉴电商/社区个人页的「四宫格入口」：高频购物动作先做成磁贴，
              低频设置仍保留为下面的列表行，两类信息的密度分开。 -->
@@ -374,26 +302,10 @@
           </view>
         </view>
 
-        <view v-if="aiLive" class="link-row" hover-class="is-press" @tap="go(ROUTES.assistant)">
-          <text class="link-title">智能助手</text>
-          <text class="link-desc">通用 AI 对话（开发态回显）</text>
-          <text class="link-arrow mono">→</text>
-        </view>
-        <view v-if="adminVisible" class="link-row" hover-class="is-press" @tap="go(ROUTES.admin)">
-          <text class="link-title">管理后台</text>
-          <text class="link-desc">渠道注册 · 合并审计 · 目录导入</text>
-          <text class="link-arrow mono">→</text>
-        </view>
-        <view class="link-row" hover-class="is-press" @tap="go(ROUTES.legalPrivacy)">
-          <text class="link-title">隐私政策与权限说明</text>
-          <text class="link-desc">收集范围 · 权限用途 · 你的权利</text>
-          <text class="link-arrow mono">→</text>
-        </view>
-        <view class="link-row link-row--last" hover-class="is-press" @tap="go(ROUTES.about)">
-          <text class="link-title">关于与能力</text>
-          <text class="link-desc">能力矩阵与版本</text>
-          <text class="link-arrow mono">→</text>
-        </view>
+        <mx-list-row v-if="aiLive" title="智能助手" hint="通用 AI 对话（开发态回显）" arrow @select="go(ROUTES.assistant)" />
+        <mx-list-row v-if="adminVisible" title="管理后台" hint="渠道注册 · 合并审计 · 目录导入" arrow @select="go(ROUTES.admin)" />
+        <mx-list-row title="隐私政策与权限说明" hint="收集范围 · 权限用途 · 你的权利" arrow @select="go(ROUTES.legalPrivacy)" />
+        <mx-list-row title="关于与能力" hint="能力矩阵与版本" arrow @select="go(ROUTES.about)" />
       </view>
 
       <view class="logout" hover-class="is-press" @tap="doLogout">
@@ -418,53 +330,27 @@
       </view>
 
       <view class="sec">
-        <view class="sec-head">
-          <text class="eyebrow">BROWSE</text>
-        </view>
+        <mx-section-header title="浏览" hint="未登录也可浏览商城与查看说明。" />
         <view class="rule" />
-        <view class="link-row" hover-class="is-press" @tap="go(ROUTES.mall)">
-          <text class="link-title">去商城</text>
-          <text class="link-desc">商品 · 结算 · 订单</text>
-          <text class="link-arrow mono">→</text>
-        </view>
-        <view class="link-row" hover-class="is-press" @tap="go(ROUTES.login)">
-          <text class="link-title">设备与网络</text>
-          <text class="link-desc">登录后查看设备与网络</text>
-          <text class="link-arrow mono">→</text>
-        </view>
-        <view class="link-row" hover-class="is-press" @tap="go(ROUTES.legalPrivacy)">
-          <text class="link-title">隐私政策与权限说明</text>
-          <text class="link-desc">收集范围 · 权限用途 · 你的权利</text>
-          <text class="link-arrow mono">→</text>
-        </view>
-        <view class="link-row link-row--last" hover-class="is-press" @tap="go(ROUTES.about)">
-          <text class="link-title">关于与能力</text>
-          <text class="link-desc">能力矩阵与版本</text>
-          <text class="link-arrow mono">→</text>
-        </view>
+        <mx-list-row title="去商城" hint="商品 · 结算 · 订单" arrow @select="go(ROUTES.mall)" />
+        <mx-list-row title="设备与网络" hint="登录后查看设备与网络" arrow @select="go(ROUTES.login)" />
+        <mx-list-row title="隐私政策与权限说明" hint="收集范围 · 权限用途 · 你的权利" arrow @select="go(ROUTES.legalPrivacy)" />
+        <mx-list-row title="关于与能力" hint="能力矩阵与版本" arrow @select="go(ROUTES.about)" />
       </view>
     </block>
 
     <!-- ---------- 显示与外观：三态主题切换（登录/未登录都可见） ---------- -->
     <view class="sec">
-      <view class="sec-head">
-        <text class="eyebrow">APPEARANCE</text>
-        <text class="sec-title">显示与外观</text>
-      </view>
+      <mx-section-header title="显示与外观" hint="主题偏好保存在本机。" />
       <view class="rule" />
       <view class="theme-opts" role="radiogroup" aria-label="主题模式">
-        <view
+        <mx-chip
           v-for="opt in THEME_OPTIONS"
           :key="opt.key"
-          class="theme-opt"
-          :class="{ 'theme-opt--on': themePref === opt.key }"
-          hover-class="is-press"
-          role="radio"
-          :aria-checked="themePref === opt.key ? 'true' : 'false'"
-          @tap="chooseTheme(opt.key)"
-        >
-          <text class="theme-opt-label">{{ opt.label }}</text>
-        </view>
+          :label="opt.label"
+          :active="themePref === opt.key"
+          @select="chooseTheme(opt.key)"
+        />
       </view>
       <text class="hint theme-hint mt">{{ themeHint }}</text>
     </view>
@@ -503,6 +389,10 @@ import {
   type ThemePref,
 } from '../../theme';
 import MxIcon from '../../components/mx-icon/mx-icon.vue';
+import MxSectionHeader from '../../components/mx-section-header/mx-section-header.vue';
+import MxListRow from '../../components/mx-list-row/mx-list-row.vue';
+import MxField from '../../components/mx-field/mx-field.vue';
+import MxChip from '../../components/mx-chip/mx-chip.vue';
 
 /* 主题三态：默认「跟随系统」，与历史行为一致；手动选择由 theme.ts 持久化。 */
 const THEME_OPTIONS: Array<{ key: ThemePref; label: string }> = [
@@ -538,34 +428,72 @@ async function loadMeta(): Promise<void> {
 /** 已配置过后台令牌才在通行证页露出后台入口；未配置时走关于页隐藏手势进入。 */
 const adminVisible = computed(() => Boolean(readAdminToken()));
 
-// ===== 头像上传 =====
+// ===== 头像上传（全端：uni.chooseImage + 运行时分流读取字节）=====
+// 说明：小程序 / App(Android、Harmony) 的 <input> 不支持 type=file，旧的裸 DOM
+// input + HTMLInputElement.files 在这些端会静默失效。改用 uni-app 全端标准 API
+// chooseImage 取图：H5/Capacitor 壳拿到的是 blob: URL，小程序/App 拿到的是本地临时
+// 文件路径，按前缀运行时分流读取字节，再喂给既有 uploadImageBlob 上传链路。
 const avatarUploading = ref(false);
 const avatarError = ref('');
-const fileInput = ref<HTMLInputElement | null>(null);
 const avatarPreview = computed(() => (user.value?.avatarUrl ? mediaUrl(user.value.avatarUrl) : ''));
 
-function pickAvatar(): void {
-  avatarError.value = '';
-  fileInput.value?.click();
+/** 把 chooseImage 的 tempFilePath 读成 ArrayBuffer + MIME；跨端按 URL 形态分流。 */
+async function readPickedImage(path: string): Promise<{ buffer: ArrayBuffer; type: string }> {
+  // H5 / Capacitor 壳：tempFilePath 形如 blob:http://… 或 data:，用 fetch 取字节。
+  if (/^(blob:|https?:|data:)/i.test(path) && typeof fetch === 'function') {
+    const resp = await fetch(path);
+    const blob = await resp.blob();
+    return { buffer: await blob.arrayBuffer(), type: blob.type || 'image/jpeg' };
+  }
+  // 小程序 / App / Harmony：tempFilePath 是本地临时文件，走文件系统 API 读字节。
+  const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+    uni.getFileSystemManager().readFile({
+      filePath: path,
+      success: (res) => resolve(res.data as ArrayBuffer),
+      fail: (err) => reject(new Error(err.errMsg || '读取图片失败')),
+    });
+  });
+  const lower = path.toLowerCase();
+  const type = lower.endsWith('.png')
+    ? 'image/png'
+    : lower.endsWith('.webp')
+      ? 'image/webp'
+      : lower.endsWith('.gif')
+        ? 'image/gif'
+        : 'image/jpeg';
+  return { buffer, type };
 }
 
-async function onAvatarPicked(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement | null;
-  const file = input?.files?.[0];
-  if (!file) return;
-  if (!/^image\//.test(file.type)) {
-    avatarError.value = '请选择图片文件';
-    return;
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    avatarError.value = '图片不能超过 5MB';
-    return;
-  }
+function pickAvatar(): void {
   if (avatarUploading.value) return;
+  avatarError.value = '';
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: (res) => {
+      const path = (res.tempFilePaths || [])[0];
+      if (path) void runAvatarUpload(path);
+    },
+    fail: () => {
+      /* 用户取消选图，不打扰 */
+    },
+  });
+}
+
+async function runAvatarUpload(path: string): Promise<void> {
   avatarUploading.value = true;
   avatarError.value = '';
   try {
-    const { publicUrl } = await uploadImageBlob(file, 'avatar');
+    const { buffer, type } = await readPickedImage(path);
+    if (buffer.byteLength > 5 * 1024 * 1024) {
+      avatarError.value = '图片不能超过 5MB';
+      return;
+    }
+    // uploadImageBlob 只消费 .type 与 .arrayBuffer()；小程序端没有 Blob 构造器，
+    // 这里给一个满足该接口的最小对象，不引入 polyfill、不改上传链路。
+    const blobLike = { type, arrayBuffer: async () => buffer } as unknown as Blob;
+    const { publicUrl } = await uploadImageBlob(blobLike, 'avatar');
     await meApi.update({ avatarUrl: publicUrl });
     await refreshProfile();
     uni.showToast({ title: '头像已更新', icon: 'none' });
@@ -573,7 +501,6 @@ async function onAvatarPicked(event: Event): Promise<void> {
     avatarError.value = e instanceof ApiError ? e.message : '头像上传失败，请稍后重试';
   } finally {
     avatarUploading.value = false;
-    if (input) input.value = '';
   }
 }
 let stopSystemTheme = (): void => {};
@@ -1164,37 +1091,9 @@ onShow(() => {
   margin-top: $sp-5;
 }
 
-.sec-head {
-  display: block;
-  margin-bottom: $sp-2;
-}
-
-.sec-title {
-  display: block;
-  margin-top: 8rpx;
-  font-family: $font-display;
-  font-size: $fs-h3;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  line-height: 1.25;
-  color: $ink;
-}
-
 .rule {
   height: 1rpx;
   background: $paper-3;
-}
-
-.row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid $paper-2;
-}
-
-.row--last {
-  border-bottom: none;
 }
 
 .bind-actions {
@@ -1202,38 +1101,6 @@ onShow(() => {
   flex-wrap: wrap;
   gap: 12rpx;
   padding: 0 0 18rpx;
-}
-
-.bind-chip {
-  padding: 8rpx 18rpx;
-  border: 1rpx solid $paper-3;
-  border-radius: $r-control;
-  font-size: $fs-micro;
-  color: $ink-3;
-  background: $shell;
-}
-
-.k {
-  flex-shrink: 0;
-  margin-right: $sp-3;
-  font-size: $fs-micro;
-  color: $ink-3;
-}
-
-.v {
-  flex: 1;
-  font-size: $fs-meta;
-  line-height: 1.5;
-  color: $ink;
-  text-align: right;
-  word-break: break-all;
-}
-
-.v--mono {
-  font-size: $fs-micro;
-  line-height: 1.45;
-  letter-spacing: 0;
-  color: $ink-3;
 }
 
 /* ---------- 设备与网络 ---------- */
@@ -1332,10 +1199,6 @@ onShow(() => {
   gap: 10rpx;
 }
 
-.avatar-file {
-  display: none;
-}
-
 /* ---------- 四宫格入口：借鉴电商/社区个人页的磁贴 ---------- */
 .tile-grid {
   display: grid;
@@ -1399,99 +1262,11 @@ onShow(() => {
   color: $on-solid;
 }
 
-/* ---------- 入口行：发丝线分隔，不叠卡片；标题独占一行，说明落到第二行 ---------- */
-.link-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  padding: $sp-3 0;
-  border-bottom: 1rpx solid $paper-2;
-}
-
-.link-row--last {
-  border-bottom: none;
-}
-
-.link-title {
-  grid-column: 1;
-  grid-row: 1;
-  font-family: $font-display;
-  font-size: $fs-h3;
-  font-weight: 700;
-  letter-spacing: $ls-tight;
-  color: $ink;
-  min-width: 0;
-}
-
-.link-desc {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  margin-top: 6rpx;
-  font-size: $fs-micro;
-  line-height: 1.5;
-  color: $ink-3;
-  text-align: left;
-}
-
-.link-arrow {
-  grid-column: 2;
-  grid-row: 1;
-  margin-left: 14rpx;
-  font-size: $fs-micro;
-  color: $ink-4;
-}
-
-.link-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28rpx;
-  height: 28rpx;
-  padding: 0 8rpx;
-  margin-left: $sp-3;
-  background: $brand;
-  border-radius: $r-pill;
-  font-size: 16rpx;
-  line-height: 1;
-  color: $on-solid;
-}
-
 /* ---------- 显示与外观：三态分段选择 ---------- */
 .theme-opts {
   display: flex;
   gap: 12rpx;
   margin-top: $sp-3;
-}
-
-.theme-opt {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 80rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  border: 1rpx solid $paper-3;
-  border-radius: $r-control;
-  background: $shell;
-  transition: transform 0.16s ease, opacity 0.16s ease;
-}
-
-/* 选中态沿用全站的实心反白按钮：浅色墨黑底浅字、深色浅底深字，两套主题都 >=10:1 */
-.theme-opt--on {
-  background: $solid;
-  border-color: $solid;
-}
-
-.theme-opt-label {
-  font-size: $fs-meta;
-  line-height: 1;
-  color: $ink-2;
-}
-
-.theme-opt--on .theme-opt-label {
-  font-weight: 600;
-  color: $on-solid;
 }
 
 /* 说明文案：默认 .hint 用的 ink-3 在浅色纸面上只有 4.43:1，低于 AA；
@@ -1511,6 +1286,11 @@ onShow(() => {
   font-size: $fs-micro;
   letter-spacing: 1rpx;
   color: $signal;
+}
+
+/* 共享 mx-field 之间的纵向间距 */
+.form-field {
+  margin-top: $sp-3;
 }
 
 /* ---------- 账号完善表单 ---------- */

@@ -8,85 +8,61 @@
     </view>
 
     <view class="mode">
-      <view class="mode-tab" :class="{ 'mode-tab--on': mode === 'password' }" hover-class="is-press" @tap="mode = 'password'">
-        <text class="mode-label">密码</text>
-        <view class="mode-line" />
-      </view>
-      <view class="mode-tab" :class="{ 'mode-tab--on': mode === 'sms' }" hover-class="is-press" @tap="mode = 'sms'">
-        <text class="mode-label">验证码</text>
-        <view class="mode-line" />
-      </view>
+      <mx-chip label="密码" :active="mode === 'password'" @select="mode = 'password'" />
+      <mx-chip label="验证码" :active="mode === 'sms'" @select="mode = 'sms'" />
       <!-- internal:start -->
-      <view class="mode-tab" :class="{ 'mode-tab--on': mode === 'onekey' }" hover-class="is-press" @tap="mode = 'onekey'">
-        <text class="mode-label">一键登录</text>
-        <view class="mode-line" />
-      </view>
+      <mx-chip label="一键登录" :active="mode === 'onekey'" @select="mode = 'onekey'" />
       <!-- internal:end -->
     </view>
 
     <view class="sheet form">
       <block v-if="mode === 'password'">
-        <view class="field-block">
-          <text class="label">账号</text>
-          <input
-            class="field"
-            type="text"
-            placeholder="邮箱、用户名或 MixmAPP 号码"
-            placeholder-class="field-ph"
-            confirm-type="next"
-            v-model="account"
-          />
-        </view>
-        <view class="field-block">
-          <text class="label">密码</text>
-          <input
-            class="field"
-            password
-            placeholder="请输入密码"
-            placeholder-class="field-ph"
-            confirm-type="done"
-            v-model="password"
-            @confirm="submit"
-          />
-        </view>
+        <mx-field
+          v-model="account"
+          label="账号"
+          placeholder="邮箱、用户名或 MixmAPP 号码"
+          confirm-type="next"
+        />
+        <mx-field
+          v-model="password"
+          label="密码"
+          :password="true"
+          placeholder="请输入密码"
+          confirm-type="done"
+          class="form-field"
+          @enter="submit"
+        />
       </block>
 
       <block v-else-if="mode === 'sms'">
-        <view class="field-block">
-          <text class="label">手机号</text>
-          <input
-            class="field"
+        <mx-field
+          v-model="phone"
+          label="手机号"
+          type="number"
+          :maxlength="11"
+          placeholder="请输入手机号"
+          confirm-type="next"
+        />
+        <view class="code-row">
+          <mx-field
+            v-model="code"
+            label="验证码"
             type="number"
-            maxlength="11"
-            placeholder="请输入手机号"
-            placeholder-class="field-ph"
-            confirm-type="next"
-            v-model="phone"
+            :maxlength="6"
+            placeholder="6 位验证码"
+            confirm-type="done"
+            class="code-input"
+            @enter="submit"
           />
-        </view>
-        <view class="field-block">
-          <text class="label">验证码</text>
-          <view class="code-row">
-            <input
-              class="field code-input"
-              type="number"
-              maxlength="6"
-              placeholder="6 位验证码"
-              placeholder-class="field-ph"
-              confirm-type="done"
-              v-model="code"
-              @confirm="submit"
-            />
-            <view
-              class="code-btn"
-              :class="{ 'code-btn--off': counting || sending }"
-              hover-class="is-press"
-              @tap="sendCode"
-            >
-              <text class="code-btn-text mono">
-                {{ counting ? `${countdown}s` : sending ? '发送中' : '获取验证码' }}
-              </text>
-            </view>
+          <view
+            class="code-btn"
+            :class="{ 'code-btn--off': counting || sending }"
+            hover-class="is-press"
+            @tap="sendCode"
+          >
+            <text class="code-btn-text mono">
+              {{ counting ? `${countdown}s` : sending ? '发送中' : '获取验证码' }}
+            </text>
           </view>
         </view>
         <!-- internal:start -->
@@ -97,46 +73,28 @@
 
       <!-- internal:start -->
       <block v-else>
-        <view class="field-block">
-          <text class="label">本机号码</text>
-          <text class="hint note">唤起本机号码认证后自动登录；未注册手机号会直接建号。</text>
-          <input
-            class="field"
-            type="text"
-            placeholder="本机号码认证凭证（开发态填 dev:手机号）"
-            placeholder-class="field-ph"
-            confirm-type="done"
-            v-model="onekeyToken"
-            @confirm="submit"
-          />
-        </view>
+        <mx-field
+          v-model="onekeyToken"
+          label="本机号码"
+          hint="唤起本机号码认证后自动登录；未注册手机号会直接建号。"
+          placeholder="本机号码认证凭证（开发态填 dev:手机号）"
+          confirm-type="done"
+          @enter="submit"
+        />
       </block>
       <!-- internal:end -->
 
-      <view v-if="error" class="mx-error-row">
-        <text class="mx-error-mark">!</text>
-        <text class="mx-error-text">{{ error }}</text>
-      </view>
+      <mx-state v-if="error" variant="error" :text="error" />
 
-      <view
-        class="btn btn--deep btn--block submit"
-        :class="{ 'btn--disabled': submitting }"
-        hover-class="is-press"
-        @tap="submit"
-      >
-        <text class="submit-text">{{ submitting ? '登录中…' : '登录' }}</text>
-      </view>
-
-      <view class="secondary">
-        <text class="secondary-text">还没有账号？</text>
-        <text class="secondary-link" hover-class="is-press" @tap="goRegister">立即注册</text>
+      <!-- 隐私入口：登录不是新的数据收集环节，只提供查阅入口，不伪造“同意”动作 -->
+      <view class="privacy-entry" hover-class="is-press" @tap="openPrivacy">
+        <text class="privacy-text">查阅</text>
+        <text class="privacy-link">《隐私政策与权限说明》</text>
       </view>
     </view>
 
     <view v-if="visibleProviders.length" class="sheet oauth">
-      <text class="eyebrow">OAUTH</text>
-      <text class="oauth-title">第三方登录</text>
-      <text class="hint">仅展示已开通的渠道；未配置的渠道不会出现在这里。</text>
+      <mx-section-header title="第三方登录" hint="仅展示已开通的渠道；未配置的渠道不会出现在这里。" />
       <view class="oauth-grid">
         <view
           v-for="p in visibleProviders"
@@ -150,7 +108,27 @@
         </view>
       </view>
     </view>
-    <text v-else-if="providersFailed" class="oauth-note">第三方登录服务暂不可达，请稍后重试</text>
+    <mx-state
+      v-else-if="providersFailed"
+      variant="error"
+      title="第三方登录服务暂不可达"
+      text="请稍后重试，密码与验证码登录不受影响。"
+    />
+    <mx-state
+      v-else
+      variant="empty"
+      title="暂无已开通的第三方渠道"
+      text="可使用密码或验证码登录。"
+    />
+
+    <!-- 吸底动作：登录 / 去注册；OAuth 回跳失败时保持页面可重试 -->
+    <mx-action-bar
+      primary-text="登录"
+      secondary-text="去注册"
+      :primary-disabled="submitting"
+      @primary="submit"
+      @secondary="goRegister"
+    />
 
     <text class="foot mono">MIXMAPP · SINGLE SIGN-ON</text>
   </view>
@@ -176,6 +154,11 @@ import {
   loginBySms,
 } from '../../stores/session';
 import { ROUTES } from '../../routes';
+import MxChip from '../../components/mx-chip/mx-chip.vue';
+import MxField from '../../components/mx-field/mx-field.vue';
+import MxState from '../../components/mx-state/mx-state.vue';
+import MxSectionHeader from '../../components/mx-section-header/mx-section-header.vue';
+import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
 
 const H5 = typeof window !== 'undefined';
 const TAB_ROUTES = new Set<string>([ROUTES.home, ROUTES.mall, ROUTES.cart, ROUTES.me]);
@@ -241,6 +224,10 @@ onMounted(() => {
 
 function goRegister(): void {
   uni.redirectTo({ url: ROUTES.register });
+}
+
+function openPrivacy(): void {
+  uni.navigateTo({ url: ROUTES.legalPrivacy });
 }
 
 /** 登录成功后回到发起登录前的目标页；只接受站内路径。 */
@@ -333,65 +320,31 @@ function oauthLogin(provider: OAuthProviderOption): void {
 .page {
   min-height: 100vh;
   background: $paper;
-  padding: $sp-4 $sp-4 calc($sp-8 + var(--mx-safe-bottom) + var(--mx-ime-bottom));
+  /* 吸底动作栏留位 */
+  padding: $sp-4 $sp-4 calc(200rpx + var(--mx-safe-bottom) + var(--mx-ime-bottom));
 }
 
-/* ---------- 页眉：eyebrow + 提示一行（页面名在 mx-bar，这里不重复） ---------- */
 .head {
-  margin-bottom: $sp-4;
+  margin-bottom: $sp-2;
 }
 
 .head .hint {
   margin-top: 8rpx;
 }
 
-/* ---------- 模式切换 ---------- */
 .mode {
   display: flex;
-  margin-bottom: $sp-4;
-  border-bottom: 1rpx solid $paper-3;
+  flex-wrap: wrap;
+  gap: $sp-2;
+  margin-bottom: $sp-3;
 }
 
-.mode-tab {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.mode-label {
-  padding: 20rpx 0 16rpx;
-  font-family: $font-mono;
-  font-size: $fs-meta;
-  letter-spacing: 0.5rpx;
-  color: $ink-3;
-}
-
-.mode-tab--on .mode-label {
-  color: $ink;
-  font-weight: 600;
-}
-
-.mode-line {
-  width: 64rpx;
-  height: 3rpx;
-  border-radius: 3rpx;
-  background: transparent;
-}
-
-.mode-tab--on .mode-line {
-  background: $brand-deep;
-}
-
-/* ---------- 表单 ---------- */
 .form {
   padding: $sp-4;
 }
 
-.field-block {
-  & + .field-block {
-    margin-top: $sp-3;
-  }
+.form-field {
+  margin-top: $sp-3;
 }
 
 .note {
@@ -400,16 +353,18 @@ function oauthLogin(provider: OAuthProviderOption): void {
 
 .code-row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  margin-top: $sp-3;
 }
 
 .code-input {
   flex: 1;
+  min-width: 0;
 }
 
 .code-btn {
   margin-left: 14rpx;
-  height: 96rpx;
+  height: 72rpx;
   padding: 0 24rpx;
   border-radius: $r-control;
   background: $brand-deep;
@@ -440,56 +395,26 @@ function oauthLogin(provider: OAuthProviderOption): void {
   color: $amber;
 }
 
-/* ---------- 主按钮 + 次要操作 ---------- */
-.submit {
-  margin-top: $sp-4;
-}
-
-.submit-text {
-  font-size: $fs-body;
-  font-weight: 800;
-  letter-spacing: 2rpx;
-  /* 常态由 .btn--deep 给定反白色；禁用态由 .btn--disabled 退成墨色，不能写死白色 */
-  color: inherit;
-}
-
-.secondary {
+.privacy-entry {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: $sp-4;
+  margin-top: $sp-3;
 }
 
-.secondary-text {
-  font-size: $fs-meta;
+.privacy-text {
+  font-size: $fs-micro;
   color: $ink-3;
 }
 
-.secondary-link {
-  margin-left: 8rpx;
-  font-size: $fs-meta;
-  font-weight: 600;
+.privacy-link {
+  font-size: $fs-micro;
   color: $brand-deep;
 }
 
-/* ---------- 第三方 ---------- */
 .oauth {
   margin-top: $sp-3;
   padding: $sp-4;
-}
-
-.oauth-title {
-  display: block;
-  margin-top: 12rpx;
-  font-family: $font-display;
-  font-size: $fs-h2;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  color: $ink;
-}
-
-.oauth .hint {
-  margin-top: 10rpx;
 }
 
 .oauth-grid {
@@ -518,19 +443,6 @@ function oauthLogin(provider: OAuthProviderOption): void {
 }
 
 .oauth-arrow {
-  font-size: $fs-micro;
-  color: $ink-4;
-}
-
-.oauth-off {
-  font-size: $fs-micro;
-  letter-spacing: 1rpx;
-  color: $ink-4;
-}
-
-.oauth-note {
-  display: block;
-  margin-top: 8rpx;
   font-size: $fs-micro;
   color: $ink-4;
 }

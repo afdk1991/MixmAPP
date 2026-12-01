@@ -11,10 +11,12 @@
       <text class="brand-lede">uni-app 单码多端 · 内置发号中心</text>
     </view>
 
+    <!-- 服务端能力：加载 / 错误 / 空 / 列表四态由 mx-state 收口；能力口径只认 /meta 下发 -->
     <view class="sheet block">
-      <text class="eyebrow">CAPABILITIES</text>
-      <text class="block-title">服务端能力</text>
-      <text class="block-lede">能用什么由服务端下发，未配置的渠道不在页面占位。</text>
+      <mx-section-header
+        title="服务端能力"
+        hint="能用什么由服务端下发；未配置的渠道不在页面占位，off / dev / console 按原口径展示。"
+      />
       <view class="rule" />
       <mx-state
         v-if="!meta && error"
@@ -26,51 +28,52 @@
       />
       <mx-state v-else-if="!meta" variant="loading" title="正在读取服务端能力…" />
       <view v-else-if="capabilities.length" class="cap-list">
-        <view v-for="cap in capabilities" :key="cap.key" class="cap">
-          <view class="cap-left">
-            <view class="cap-dot" :class="{ 'cap-dot--off': !cap.on }" />
-            <text class="cap-key">{{ cap.label }}</text>
-          </view>
-          <text class="cap-val" :class="{ 'cap-val--off': !cap.on }">{{ cap.value }}</text>
-        </view>
+        <mx-list-row v-for="cap in capabilities" :key="cap.key" :title="cap.label">
+          <template #action>
+            <text class="cap-val" :class="{ 'cap-val--off': !cap.on }">{{ cap.value }}</text>
+          </template>
+        </mx-list-row>
       </view>
-      <text v-else class="hint">当前环境没有可展示的第三方能力，登录、支付等渠道开通后会出现在这里。</text>
+      <mx-state
+        v-else
+        variant="empty"
+        title="暂无可展示的第三方能力"
+        text="登录、支付等渠道开通后会出现在这里。"
+      />
       <text v-if="meta" class="cap-note">发号策略：{{ meta.ids.current }}</text>
     </view>
 
+    <!-- 运行环境 -->
     <view class="sheet block">
-      <text class="eyebrow">RUNTIME</text>
-      <text class="block-title">运行环境</text>
-      <text class="block-lede">同一套代码，按端注入不同的 API 基址与平台信息。</text>
+      <mx-section-header title="运行环境" hint="同一套代码，按端注入不同的 API 基址与平台信息。" />
       <view class="rule" />
-      <view class="row"><text class="k">当前平台</text><text class="v">{{ platform }}</text></view>
-      <view class="row"><text class="k">API 基址 · {{ apiBaseSource }}</text><text class="v v--mono mono">{{ apiBase }}</text></view>
-      <view class="row row--last"><text class="k">上次启动</text><text class="v mono">{{ lastLaunch }}</text></view>
+      <mx-list-row title="当前平台" :value="platform" />
+      <mx-list-row :title="`API 基址 · ${apiBaseSource}`" :value="apiBase" />
+      <mx-list-row title="上次启动" :value="lastLaunch" />
     </view>
 
+    <!-- 本机信息：仅登录态采集，游客态用 mx-state 兜底，不编造设备值 -->
     <view class="sheet block">
-      <text class="eyebrow">DEVICE</text>
-      <text class="block-title">本机信息</text>
-      <text class="block-lede">仅在登录态采集，用于设备风控与售后定位。</text>
+      <mx-section-header title="本机信息" hint="仅在登录态采集，用于设备风控与售后定位。" />
       <view class="rule" />
       <block v-if="loggedIn && deviceSnapshot">
-        <view class="row">
-          <text class="k">设备号</text>
-          <view class="v device-id">
-            <text class="v--mono mono">······{{ deviceSnapshot.deviceId.slice(-6) }}</text>
-            <text class="device-copy mono" hover-class="is-press" @tap="copyDeviceId">复制</text>
-          </view>
-        </view>
-        <view class="row">
-          <text class="k">系统</text>
-          <text class="v">{{ deviceOsText || '—' }}</text>
-        </view>
-        <view class="row row--last">
-          <text class="k">网络类型</text>
-          <text class="v">{{ deviceNetworkText }}</text>
-        </view>
+        <mx-list-row title="设备号">
+          <template #action>
+            <view class="device-id">
+              <text class="v--mono mono">······{{ deviceSnapshot.deviceId.slice(-6) }}</text>
+              <text class="device-copy mono" hover-class="is-press" @tap="copyDeviceId">复制</text>
+            </view>
+          </template>
+        </mx-list-row>
+        <mx-list-row title="系统" :value="deviceOsText || '—'" />
+        <mx-list-row title="网络类型" :value="deviceNetworkText" />
       </block>
-      <text v-else class="hint">登录后查看本机设备信息。</text>
+      <mx-state
+        v-else
+        variant="empty"
+        title="登录后查看本机设备信息"
+        text="设备快照仅在登录态采集。"
+      />
     </view>
 
     <text class="foot mono">© 2026 MIXMAPP</text>
@@ -86,6 +89,8 @@ import { session } from '../../stores/session';
 import { APP_VERSION } from '../../version';
 import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
+import MxSectionHeader from '../../components/mx-section-header/mx-section-header.vue';
+import MxListRow from '../../components/mx-list-row/mx-list-row.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
 
 type MetaInfo = {
@@ -229,7 +234,6 @@ async function reloadMeta(): Promise<void> {
   border-radius: $r-shell;
 }
 
-/* 纯文字字标：深场面板内不再放第二枚 logo 胶囊 */
 .brand-word {
   display: block;
   font-family: $font-display;
@@ -272,75 +276,13 @@ async function reloadMeta(): Promise<void> {
   padding: $sp-4;
 }
 
-.block-title {
-  display: block;
-  margin-top: 12rpx;
-  font-family: $font-display;
-  font-size: $fs-h2;
-  font-weight: 800;
-  letter-spacing: $ls-tight;
-  color: $ink;
-}
-
-.block-lede {
-  display: block;
-  margin-top: 10rpx;
-  font-size: $fs-meta;
-  line-height: 1.6;
-  color: $ink-3;
-}
-
 .block .rule {
-  margin-top: $sp-3;
+  margin-top: $sp-2;
+  margin-bottom: $sp-2;
 }
 
-.block .hint {
-  margin-top: 12rpx;
-}
-
-/* ---------- 能力 ---------- */
-.cap-list {
-  margin-top: $sp-3;
-}
-
-.cap {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18rpx 0;
-  border-bottom: 1rpx solid $paper-2;
-}
-
-.cap:last-child {
-  border-bottom: none;
-}
-
-.cap-left {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.cap-dot {
-  width: 10rpx;
-  height: 10rpx;
-  border-radius: 50%;
-  background: $brand;
-  margin-right: 14rpx;
-  flex-shrink: 0;
-}
-
-.cap-dot--off {
-  background: $ink-4;
-}
-
-.cap-key {
-  font-size: $fs-micro;
-  color: $ink-2;
-}
-
+/* ---------- 能力值：on 用品牌色，off / dev / console 弱化，不伪造联调 ---------- */
 .cap-val {
-  margin-left: $sp-2;
   font-size: $fs-micro;
   letter-spacing: 0.5rpx;
   color: $brand-deep;
@@ -361,37 +303,7 @@ async function reloadMeta(): Promise<void> {
   color: $ink-3;
 }
 
-/* ---------- 运行环境 ---------- */
-.row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid $paper-2;
-}
-
-.row--last {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.k {
-  flex-shrink: 0;
-  margin-right: $sp-3;
-  font-size: $fs-micro;
-  color: $ink-3;
-}
-
-.v {
-  flex: 1;
-  min-width: 0;
-  font-size: $fs-micro;
-  line-height: 1.5;
-  color: $ink;
-  text-align: right;
-  word-break: break-all;
-}
-
+/* ---------- 设备号行（mx-list-row 的 action 插槽） ---------- */
 .v--mono {
   color: $ink-3;
 }

@@ -3,7 +3,14 @@
     <mx-bar title="研究助手" />
 
     <mx-state
-      v-if="!aiLive"
+      v-if="metaLoading"
+      variant="loading"
+      title="正在确认研究能力"
+      text="读取服务端能力开关后决定是否展示研究入口。"
+    />
+
+    <mx-state
+      v-else-if="!aiLive"
       variant="empty"
       title="研究助手未开通"
       text="AI 服务未在当前环境开通；配置 AI_PROVIDER / AI_API_KEY 后再使用深度研究。"
@@ -24,7 +31,7 @@
         <!-- 演示模块显式标注：后端 /ai/research 未上线前，报告由本地工厂生成，避免被当成真实数据 -->
         <view class="rs-demo">
           <text class="rs-demo-badge">功能演示</text>
-          <text class="rs-demo-text">当前报告由本地模拟生成，后端 AI 接口上线后自动切换真实数据</text>
+          <text class="rs-demo-text">报告由本地模拟生成，仅供功能演示；后端 /ai/research 尚未上线，不代表真实检索结果。</text>
         </view>
 
         <view class="rs-qcard sheet sheet--pad">
@@ -121,7 +128,7 @@
                 </text>
                 <text class="micro">{{ relativeTime(task.createdAt) }}</text>
                 <text class="rs-hist-sep">·</text>
-                <text class="micro">{{ task.status === 'done' ? `${task.sourcesCount} 个来源` : '多轮搜索中' }}</text>
+                <text class="micro">{{ task.status === 'done' ? '来源占位（模拟）' : '多轮搜索中' }}</text>
               </view>
             </view>
             <text class="index-arrow mono">→</text>
@@ -157,6 +164,7 @@ const samples = [
 ];
 
 const aiLive = ref(providerLive('ai'));
+const metaLoading = ref(true);
 const query = ref('');
 const history = ref<ResearchTask[]>([]);
 const loading = ref(false);
@@ -175,6 +183,8 @@ async function loadMeta(): Promise<void> {
   } catch {
     // 元信息未读到时保持保守关闭，不把未开通能力展示成可研究。
     aiLive.value = false;
+  } finally {
+    metaLoading.value = false;
   }
 }
 

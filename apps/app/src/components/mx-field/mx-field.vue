@@ -21,6 +21,7 @@
         :value="modelValue"
         class="mx-field__input"
         :type="type"
+        :password="password"
         :placeholder="placeholder"
         placeholder-class="mx-field__placeholder"
         :disabled="disabled"
@@ -43,6 +44,8 @@ const props = withDefaults(
     label: string;
     modelValue: string;
     type?: string;
+    /** 密码输入：小程序端不认 type=password，用独立的 password 属性保证多端生效。 */
+    password?: boolean;
     placeholder?: string;
     error?: string;
     hint?: string;
@@ -54,6 +57,7 @@ const props = withDefaults(
   }>(),
   {
     type: 'text',
+    password: false,
     placeholder: '',
     error: '',
     hint: '',

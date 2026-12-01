@@ -5,10 +5,14 @@
       variant="empty"
       mark="404"
       title="页面不存在"
-      text="页面可能已被移动或删除，回到首页看看吧。"
+      text="这个地址不在应用的路由表里：链接可能已失效，或页面已下线。可以返回上一页，或直接回到首页。"
       action-text="回首页"
       @action="goHome"
-    />
+    >
+      <view class="btn btn--ghost btn--sm back-btn" hover-class="is-press" @tap="goBack">
+        <text>返回上一页</text>
+      </view>
+    </mx-state>
   </view>
 </template>
 
@@ -20,10 +24,19 @@ import MxState from '../../components/mx-state/mx-state.vue';
 function goHome(): void {
   uni.reLaunch({ url: ROUTES.home });
 }
+
+/** 无上一页可退时回首页，不引入任何新路由。 */
+function goBack(): void {
+  uni.navigateBack({ fail: () => goHome() });
+}
 </script>
 
 <style lang="scss" scoped>
 .page {
   padding-top: 0;
+}
+
+.back-btn {
+  margin-top: $sp-2;
 }
 </style>

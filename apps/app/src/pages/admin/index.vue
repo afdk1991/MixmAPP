@@ -2,6 +2,47 @@
   <view class="page admin-page">
     <mx-bar title="管理后台" />
 
+    <!-- ---------- 门禁：未通过令牌校验前整组后台不可见 ---------- -->
+    <mx-state
+      v-if="!unlocked"
+      :variant="gateLoading ? 'loading' : gateError ? 'error' : 'empty'"
+      :mark="gateLoading ? '' : gateError ? '!' : '锁'"
+      :title="gateLoading ? '正在校验管理令牌' : gateError ? '管理面未开放' : '管理后台已锁定'"
+      :text="
+        gateLoading
+          ? '读取数据库落点以确认令牌有效。'
+          : gateError || '未配置 ADMIN_TOKEN 时整组后台不可见；输入本机保存的管理令牌后读取落点。'
+      "
+    >
+      <view class="gate-form">
+        <mx-field
+          v-model="token"
+          label="管理令牌"
+          type="text"
+          placeholder="x-admin-token（服务端 ADMIN_TOKEN）"
+          :password="true"
+          :disabled="gateLoading"
+          @enter="refresh"
+        />
+        <view class="gate-actions">
+          <view
+            class="btn btn--deep gate-btn"
+            :class="{ 'btn--disabled': gateLoading || !token.trim() }"
+            hover-class="is-press"
+            @tap="refresh"
+          >
+            <text>读取落点</text>
+          </view>
+          <view class="btn btn--ghost gate-btn" hover-class="is-press" @tap="saveToken">
+            <text>记住令牌</text>
+          </view>
+        </view>
+        <text class="hint">令牌只保存在本机；服务端未设置 ADMIN_TOKEN 时相关接口一律 404，不暴露后台是否存在。</text>
+        <text v-if="notice" class="notice">{{ notice }}</text>
+      </view>
+    </mx-state>
+
+    <template v-else>
     <!-- ---------- 深场页头 ---------- -->
     <view class="head">
       <view class="head-row">
@@ -39,26 +80,10 @@
         </view>
       </view>
 
-      <!-- ---------- 管理令牌 ---------- -->
-      <view class="section">
-        <view class="sec-head">
-          <view class="sec-head-l">
-            <text class="eyebrow">ADMIN TOKEN</text>
-            <text class="sec-title">管理令牌</text>
-          </view>
-        </view>
-        <input
-          v-model="token"
-          class="field mono"
-          placeholder="x-admin-token（服务端 ADMIN_TOKEN）"
-          password
-          @confirm="saveToken"
-        />
-        <view class="btn-row">
-          <button class="btn btn--deep btn--block" :loading="loading" @click="refresh">读取落点</button>
-          <button class="btn btn--ghost btn--block" :loading="loading" @click="saveToken">记住令牌</button>
-        </view>
-        <text class="hint">未设置令牌时服务端管理面整体 404，读不到任何信息——这是设计，不是故障。</text>
+      <!-- ---------- 令牌状态：通过后仅保留切换入口 ---------- -->
+      <view class="unlock-bar">
+        <text class="hint unlock-hint">管理令牌校验通过 · 服务端管理面已开放</text>
+        <button class="btn btn--ghost btn--sm" @click="lock">切换令牌</button>
       </view>
 
       <!-- ---------- 落点档案 ---------- -->
@@ -241,10 +266,8 @@
           </view>
         </view>
         <text class="hint">按仓库内 catalog.json 路径批量导入商品；路径限制在仓库根目录内。</text>
-        <text class="label mt">catalog 文件路径</text>
-        <input class="field" placeholder="如 tools/.../catalog.json" v-model="importFile" />
-        <text class="label mt">批次号（可选）</text>
-        <input class="field" placeholder="批次标记，留空自动生成" v-model="importBatch" />
+        <mx-field v-model="importFile" label="catalog 文件路径" placeholder="如 tools/.../catalog.json" />
+        <mx-field v-model="importBatch" label="批次号（可选）" placeholder="批次标记，留空自动生成" class="import-field" />
         <view class="btn-row">
           <button class="btn btn--deep btn--block" :loading="importLoading" @click="runImport">触发导入</button>
         </view>
@@ -259,12 +282,15 @@
 
       <text class="foot mono">ADMIN SURFACE · 仅内部使用</text>
     </view>
+    </template>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import MxState from '../../components/mx-state/mx-state.vue';
+import MxField from '../../components/mx-field/mx-field.vue';
 import {
   adminApi,
   ApiError,
@@ -287,6 +313,11 @@ const sweepResult = ref<SweepResult | null>(null);
 const loading = ref(false);
 const error = ref('');
 const notice = ref('');
+
+// 门禁：只有令牌通过服务端校验后，整组后台才渲染；否则只留锁态与令牌入口。
+const unlocked = ref(false);
+const gateLoading = ref(false);
+const gateError = ref('');
 
 // ===== OAuth 渠道注册表 =====
 const oauthSummary = ref<ProviderSummaryDto | null>(null);
@@ -357,6 +388,7 @@ function sessionLineText(s: AdminUserSessionDto): string {
 }
 
 async function loadUserSessions(): Promise<void> {
+  if (!unlocked.value) return;
   const userId = sessionUserId.value.trim();
   if (!userId) {
     sessionsError.value = '请输入用户 ID';
@@ -381,59 +413,96 @@ function saveToken(): void {
   notice.value = '令牌已保存在本机存储';
 }
 
+/** 令牌校验通过才解锁整组后台；失败一律保持锁态，不泄露任何后台内容。 */
 async function refresh(): Promise<void> {
-  if (!token.value.trim()) {
-    error.value = '先填入管理令牌';
+  const t = token.value.trim();
+  if (!t) {
+    gateError.value = '先填入管理令牌';
     return;
   }
-  loading.value = true;
-  error.value = '';
+  gateLoading.value = true;
+  gateError.value = '';
   notice.value = '';
   try {
-    status.value = await adminApi.db(token.value.trim());
+    status.value = await adminApi.db(t);
+    unlocked.value = true;
+    error.value = '';
   } catch (e) {
-    error.value = e instanceof ApiError ? `读取失败：${e.message}（${e.status}）` : '读取失败';
     status.value = null;
+    unlocked.value = false;
+    gateError.value = e instanceof ApiError ? `未开放：${e.message}（${e.status}）` : '未开放：令牌校验失败';
   } finally {
-    loading.value = false;
+    gateLoading.value = false;
   }
+}
+
+/** 回到锁态并清空已读取的后台数据，避免切令牌时残留旧结果。 */
+function lock(): void {
+  unlocked.value = false;
+  status.value = null;
+  sweepResult.value = null;
+  oauthSummary.value = null;
+  oauthProviders.value = [];
+  merges.value = [];
+  mergeCandidateCount.value = 0;
+  sessions.value = [];
+  sessionsLoaded.value = false;
+  sessionsError.value = '';
+  importReport.value = null;
+  gateError.value = '';
+  error.value = '';
+  notice.value = '';
 }
 
 async function switchTo(target: 'cloudbase' | 'server'): Promise<void> {
-  loading.value = true;
-  error.value = '';
-  notice.value = '';
-  try {
-    const result = await adminApi.switchDb(token.value.trim(), target);
-    status.value = result;
-    notice.value = `已切到 ${result.target}（${result.host}）`;
-  } catch (e) {
-    error.value = e instanceof ApiError ? `切换失败：${e.message}` : '切换失败';
-  } finally {
-    loading.value = false;
-  }
+  if (!unlocked.value || loading.value) return;
+  const label = target === 'cloudbase' ? '云 PG（备援）' : '服务器 PG（权威）';
+  uni.showModal({
+    title: '切换数据库落点',
+    content: `确定切到 ${label}？切换前会先建连并 ping 验证，失败则保持旧库。`,
+    success: async (res) => {
+      if (!res.confirm) return;
+      loading.value = true;
+      error.value = '';
+      notice.value = '';
+      try {
+        const result = await adminApi.switchDb(token.value.trim(), target);
+        status.value = result;
+        notice.value = `已切到 ${result.target}（${result.host}）`;
+      } catch (e) {
+        error.value = e instanceof ApiError ? `切换失败：${e.message}` : '切换失败';
+      } finally {
+        loading.value = false;
+      }
+    },
+  });
 }
 
 async function sweep(): Promise<void> {
-  loading.value = true;
-  error.value = '';
-  notice.value = '';
-  try {
-    sweepResult.value = await adminApi.sweepOrders(token.value.trim());
-    notice.value = `扫描完成：取消 ${sweepResult.value.count} 单`;
-  } catch (e) {
-    error.value = e instanceof ApiError ? `扫描失败：${e.message}` : '扫描失败';
-  } finally {
-    loading.value = false;
-  }
+  if (!unlocked.value || loading.value) return;
+  uni.showModal({
+    title: '超时订单扫描',
+    content: '确定立刻扫描并取消超时未支付订单？该操作会归还库存，取消后不可撤销。',
+    success: async (res) => {
+      if (!res.confirm) return;
+      loading.value = true;
+      error.value = '';
+      notice.value = '';
+      try {
+        sweepResult.value = await adminApi.sweepOrders(token.value.trim());
+        notice.value = `扫描完成：取消 ${sweepResult.value.count} 单`;
+      } catch (e) {
+        error.value = e instanceof ApiError ? `扫描失败：${e.message}` : '扫描失败';
+      } finally {
+        loading.value = false;
+      }
+    },
+  });
 }
 
 // ===== OAuth 渠道注册表 =====
 async function loadOauth(): Promise<void> {
-  if (!token.value.trim()) {
-    error.value = '先填入管理令牌';
-    return;
-  }
+  if (!unlocked.value) return;
   oauthLoading.value = true;
   error.value = '';
   notice.value = '';
@@ -449,6 +518,7 @@ async function loadOauth(): Promise<void> {
 }
 
 async function toggleProvider(p: ProviderStateDto): Promise<void> {
+  if (!unlocked.value) return;
   uni.showModal({
     title: p.enabled ? '停用渠道' : '启用渠道',
     content: `确定${p.enabled ? '停用' : '启用'} ${p.name}（${p.key}）？`,
@@ -468,10 +538,7 @@ async function toggleProvider(p: ProviderStateDto): Promise<void> {
 
 // ===== 账号合并 =====
 async function loadMerges(): Promise<void> {
-  if (!token.value.trim()) {
-    error.value = '先填入管理令牌';
-    return;
-  }
+  if (!unlocked.value) return;
   mergesLoading.value = true;
   error.value = '';
   notice.value = '';
@@ -490,6 +557,7 @@ async function loadMerges(): Promise<void> {
 }
 
 async function rollbackMerge(m: AccountMergeDto): Promise<void> {
+  if (!unlocked.value) return;
   uni.showModal({
     title: '回滚合并',
     content: `回滚合并记录 ${m.id}？按合并前快照还原，刷新令牌无法复活。`,
@@ -508,11 +576,7 @@ async function rollbackMerge(m: AccountMergeDto): Promise<void> {
 
 // ===== 目录导入 =====
 async function runImport(): Promise<void> {
-  if (importLoading.value) return;
-  if (!token.value.trim()) {
-    error.value = '先填入管理令牌';
-    return;
-  }
+  if (importLoading.value || !unlocked.value) return;
   const file = importFile.value.trim();
   if (!file) {
     error.value = '请填写仓库内 catalog.json 文件路径';
@@ -703,6 +767,10 @@ onLoad(() => {
   margin-top: $sp-2;
 }
 
+.import-field {
+  margin-top: $sp-3;
+}
+
 .btn-row {
   display: flex;
   gap: $sp-2;
@@ -729,6 +797,43 @@ onLoad(() => {
   font-size: $fs-meta;
   line-height: $lh-body;
   color: $ink-3;
+}
+
+/* 门禁锁态：令牌输入 + 两个动作，服务端未开放时只有这一组可见 */
+.gate-form {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+}
+
+.gate-actions {
+  display: flex;
+  gap: $sp-2;
+  margin-top: $sp-3;
+}
+
+.gate-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 80rpx;
+}
+
+.unlock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $sp-3;
+  margin-top: $sp-4;
+  padding-top: $sp-3;
+  border-top: 1rpx solid $paper-2;
+}
+
+.unlock-hint {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
 }
 
 .session-input {

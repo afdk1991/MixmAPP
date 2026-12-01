@@ -3,10 +3,24 @@
     <mx-bar title="研究报告" />
 
     <mx-state
-      v-if="!aiLive"
+      v-if="metaLoading"
+      variant="loading"
+      title="正在确认研究能力"
+      text="读取服务端能力开关后再加载报告。"
+    />
+
+    <mx-state
+      v-else-if="!aiLive"
       variant="empty"
       title="研究助手未开通"
       text="AI 服务未在当前环境开通；配置 AI_PROVIDER / AI_API_KEY 后再使用深度研究。"
+    />
+
+    <mx-state
+      v-else-if="taskLoading"
+      variant="loading"
+      title="正在读取研究报告"
+      text="加载任务章节与进度。"
     />
 
     <mx-state
@@ -45,13 +59,13 @@
           <text class="rs-meta-sep">·</text>
           <text class="micro">{{ task.status === 'done' ? `耗时 ${task.durationSec}s` : '多轮搜索进行中' }}</text>
           <text class="rs-meta-sep">·</text>
-          <text class="micro">{{ task.sourcesCount || visibleSources.length }} 个来源</text>
+          <text class="micro">来源占位（模拟）</text>
         </view>
 
         <!-- 演示模块显式标注：报告与来源均为本地模拟，避免被误认为真实检索结果 -->
         <view class="rs-demo">
           <text class="rs-demo-badge">功能演示</text>
-          <text class="rs-demo-text">报告与来源由本地模拟生成，后端 AI 接口上线后自动切换</text>
+          <text class="rs-demo-text">报告章节与来源均为本地模拟占位，后端 /ai/research 尚未上线，不代表真实检索结果。</text>
         </view>
       </view>
 
@@ -145,43 +159,23 @@
         </view>
       </view>
 
-      <!-- ---------- 引用来源 ---------- -->
+      <!-- ---------- 来源占位：未接入真实检索前不展示来源可信度 ---------- -->
       <view class="section">
         <view class="sec-head">
           <view class="sec-head-l">
             <text class="eyebrow">SOURCES</text>
-            <text class="sec-title">引用来源</text>
+            <text class="sec-title">来源占位</text>
           </view>
-          <text class="sec-count mono">{{ visibleSources.length }}/{{ sources.length }}</text>
+          <text class="sec-count mono">SIMULATED</text>
         </view>
         <view class="rule" />
 
-        <view v-if="visibleSources.length === 0 && task.status !== 'done'" class="rs-skel-block">
-          <view class="mx-skeleton rs-skel-line" />
-          <view class="mx-skeleton rs-skel-line rs-skel-line--short" />
-        </view>
-
-        <view v-else class="sources">
-          <view
-            v-for="src in visibleSources"
-            :key="src.id"
-            class="source sheet sheet--pad"
-            hover-class="is-press"
-            @tap="copySource(src)"
-          >
-            <view class="source-top">
-              <text class="source-title">{{ src.title }}</text>
-            </view>
-            <view class="source-domain">
-              <text class="tag tag--brand">{{ src.domain }}</text>
-            </view>
-            <text class="source-snippet">{{ src.snippet }}</text>
-            <view class="source-foot">
-              <text class="source-url mono">{{ src.url }}</text>
-              <text class="source-copy mono">复制</text>
-            </view>
-          </view>
-        </view>
+        <mx-state
+          variant="empty"
+          mark="∅"
+          title="来源仅为模拟占位"
+          text="报告章节与来源均为本地模拟生成；接入真实 /ai/research 前不展示检索来源、域名与可信度，也不提供可点击的引用链接。"
+        />
       </view>
 
       <view class="footer">
@@ -190,25 +184,14 @@
       </view>
     </view>
 
-    <!-- ---------- 底部操作坞 ---------- -->
-    <view v-if="task" class="dock">
-      <view
-        v-if="task.status === 'done'"
-        class="dock-btn dock-btn--ghost"
-        hover-class="is-press"
-        @tap="copyReport"
-      >
-        <text class="dock-btn-text">复制报告</text>
-      </view>
-      <view
-        class="dock-btn"
-        :class="task.status === 'done' ? 'dock-btn--brand' : 'dock-btn--ghost'"
-        hover-class="is-press"
-        @tap="task.status === 'done' ? reResearch() : backToList()"
-      >
-        <text class="dock-btn-text">{{ task.status === 'done' ? '重新研究' : '返回记录' }}</text>
-      </view>
-    </view>
+    <!-- ---------- 底部操作坞：统一走共享动作栏 ---------- -->
+    <mx-action-bar
+      v-if="task"
+      :primary-text="task.status === 'done' ? '重新研究' : '返回记录'"
+      :secondary-text="task.status === 'done' ? '复制报告' : ''"
+      @primary="task.status === 'done' ? reResearch() : backToList()"
+      @secondary="copyReport"
+    />
   </view>
 </template>
 
@@ -219,11 +202,14 @@ import { ROUTES } from '../../routes';
 import { goTo } from '../../navigation';
 import MxBar from '../../components/mx-bar/mx-bar.vue';
 import MxState from '../../components/mx-state/mx-state.vue';
+import MxActionBar from '../../components/mx-action-bar/mx-action-bar.vue';
 import { applyMetaThirdParty, metaApi, providerLive } from '../../api/client';
 import { researchApi, researchRelativeTime, type ResearchTask } from '../../api/research';
 
 const aiLive = ref(providerLive('ai'));
+const metaLoading = ref(true);
 const task = ref<ResearchTask | null>(null);
+const taskLoading = ref(false);
 const loadError = ref(false);
 const taskId = ref('');
 const stepIndex = ref(0);
@@ -232,7 +218,6 @@ let timer: ReturnType<typeof setInterval> | null = null;
 
 const steps = computed(() => task.value?.steps ?? []);
 const sections = computed(() => task.value?.sections ?? []);
-const sources = computed(() => task.value?.sources ?? []);
 
 function relativeTime(iso: string): string {
   return researchRelativeTime(iso);
@@ -258,16 +243,6 @@ const revealedSections = computed(() => {
 
 const visibleSections = computed(() => sections.value.slice(0, revealedSections.value));
 
-const revealedSources = computed(() => {
-  const len = sources.value.length;
-  if (task.value?.status === 'done') return len;
-  if (!len) return 0;
-  const ratio = stepIndex.value / Math.max(1, steps.value.length);
-  return Math.max(0, Math.floor(ratio * len));
-});
-
-const visibleSources = computed(() => sources.value.slice(0, revealedSources.value));
-
 function stopTimer(): void {
   if (timer) {
     clearInterval(timer);
@@ -282,7 +257,7 @@ function finish(): void {
   uni.showToast({ title: '研究完成', icon: 'success' });
 }
 
-/** 本地模拟器：从当前 stepIndex 推进到完成，期间报告与来源逐步 reveal。 */
+/** 本地模拟器：从当前 stepIndex 推进到完成，期间报告章节逐步 reveal。 */
 function runSimulator(): void {
   if (!task.value) return;
   if (stepIndex.value >= steps.value.length) {
@@ -306,12 +281,15 @@ async function loadMeta(): Promise<void> {
     aiLive.value = providerLive('ai');
   } catch {
     aiLive.value = false;
+  } finally {
+    metaLoading.value = false;
   }
 }
 
 async function loadTask(id: string): Promise<void> {
   if (!aiLive.value) return;
   loadError.value = false;
+  taskLoading.value = true;
   try {
     const t = await researchApi.getResearch(id);
     if (!t) {
@@ -330,6 +308,8 @@ async function loadTask(id: string): Promise<void> {
   } catch {
     task.value = null;
     loadError.value = true;
+  } finally {
+    taskLoading.value = false;
   }
 }
 
@@ -341,15 +321,18 @@ function reloadTask(): void {
 function reportPlainText(): string {
   const t = task.value;
   if (!t) return '';
-  const lines: string[] = [`# 深度研究：${t.query}`, ''];
+  const lines: string[] = [
+    `# 深度研究：${t.query}`,
+    '（功能演示：以下章节为本地模拟生成，后端 /ai/research 尚未上线，不代表真实检索结果。）',
+    '',
+  ];
   for (const s of t.sections) {
     lines.push(`${s.level === 2 ? '## ' : '### '}${s.heading}`);
     for (const p of s.paragraphs) lines.push(p);
     for (const b of s.bullets ?? []) lines.push(`- ${b}`);
     lines.push('');
   }
-  lines.push('## 引用来源');
-  for (const src of t.sources) lines.push(`- ${src.title}（${src.domain}） ${src.url}`);
+  lines.push('## 来源占位', '来源仅为模拟占位，接入真实检索服务前不展示引用链接与可信度。');
   return lines.join('\n');
 }
 
@@ -359,14 +342,6 @@ function copyReport(): void {
   uni.setClipboardData({
     data: text,
     success: () => uni.showToast({ title: '报告已复制', icon: 'none' }),
-    fail: () => uni.showToast({ title: '复制失败', icon: 'none' }),
-  });
-}
-
-function copySource(src: { title: string; url: string }): void {
-  uni.setClipboardData({
-    data: src.url,
-    success: () => uni.showToast({ title: '链接已复制', icon: 'none' }),
     fail: () => uni.showToast({ title: '复制失败', icon: 'none' }),
   });
 }
@@ -677,66 +652,6 @@ onUnload(() => stopTimer());
   color: $ink-2;
 }
 
-/* ---------- 来源 ---------- */
-.sources {
-  margin-top: $sp-3;
-}
-
-.source {
-  margin-bottom: $sp-3;
-}
-
-.source-top {
-  display: flex;
-  align-items: flex-start;
-}
-
-.source-title {
-  font-size: $fs-body;
-  font-weight: 600;
-  line-height: 1.4;
-  color: $ink;
-}
-
-.source-domain {
-  margin-top: 12rpx;
-}
-
-.source-snippet {
-  display: block;
-  margin-top: $sp-2;
-  font-size: $fs-micro;
-  line-height: 1.6;
-  color: $ink-3;
-}
-
-.source-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: $sp-2;
-  padding-top: $sp-2;
-  border-top: 1rpx solid $paper-2;
-}
-
-.source-url {
-  flex: 1;
-  min-width: 0;
-  margin-right: $sp-2;
-  font-size: $fs-micro;
-  color: $ink-4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.source-copy {
-  flex-shrink: 0;
-  font-size: $fs-micro;
-  letter-spacing: 1rpx;
-  color: $brand-deep;
-}
-
 /* ---------- 骨架 ---------- */
 .rs-report-skeleton,
 .rs-skel-block {
@@ -763,62 +678,6 @@ onUnload(() => stopTimer());
 
 .rs-skel-line--short {
   width: 62%;
-}
-
-/* ---------- 底部 dock ---------- */
-.dock {
-  position: fixed;
-  left: $sp-3;
-  right: $sp-3;
-  bottom: calc(#{$sp-2} + var(--mx-safe-bottom));
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  padding: 10rpx;
-  background: $shell;
-  border: 0;
-  border-radius: $r-card;
-  box-shadow: $shadow-bar;
-}
-
-/* 顶部渐隐遮罩：让经过 dock 的内容“溶入”操作坞，避免硬切截断感 */
-.dock::before {
-  content: '';
-  position: absolute;
-  left: -1rpx;
-  right: -1rpx;
-  top: -56rpx;
-  height: 56rpx;
-  background: linear-gradient(to top, $shell 0%, var(--mx-shell-fade) 100%);
-  pointer-events: none;
-}
-
-.dock-btn {
-  flex: 1;
-  height: 76rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $r-pill;
-}
-
-.dock-btn--brand {
-  background: $brand-deep;
-}
-
-.dock-btn--ghost {
-  background: transparent;
-}
-
-.dock-btn-text {
-  font-size: $fs-meta;
-  font-weight: 600;
-  color: $on-solid;
-}
-
-.dock-btn--ghost .dock-btn-text {
-  color: $ink-2;
 }
 
 /* ---------- 空态（mx-state 插槽内的次级按钮） ---------- */
@@ -854,13 +713,6 @@ onUnload(() => stopTimer());
     margin-left: auto;
     margin-right: auto;
     box-sizing: border-box;
-  }
-
-  .dock {
-    left: 50%;
-    right: auto;
-    width: 702px;
-    transform: translateX(-50%);
   }
 }
 </style>
