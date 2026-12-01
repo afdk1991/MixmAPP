@@ -313,8 +313,19 @@
 | `pnpm build:api` | ✅ tsup 构建成功 |
 | `pnpm build:h5` | ✅ uni-app 5.36 编译成功；SEO 完成；325 静态快照（详情 300 / 分类 24 / 商城 1）；sitemap 3000 商品 + 84 分类；产物约 **4296.7 KB**；SW 版本 `mixmapp-shell-0.0.2`；注入 API `https://api.mixm.top/mixmapp/api/v1`、媒体 `https://img.mixm.top` |
 
+### 11.2.1 推送后工作流与生产探针（提交 `49da910`）
+
+| 工作流 / 探针 | 实测 |
+| --- | --- |
+| CI run `46686343933` | `completed / success`；规则、类型、迁移、单元测试、真实 PG 集成、API/H5 构建、健康检查、小程序构建、产物上传全绿。 |
+| Deploy run `46686343641` | `completed / success`；API+H5 原子发布 job `142782154190`（3m50s）；商品数据增强验收、本地资产硬验收、版本断言、meta/healthz/站点健康校验通过。 |
+| Android run `46686343772` | `completed / success`。 |
+| 生产探针 | `healthz=ok`；`meta.version=0.0.2`、`env=production`、`mall.demoMode=false`；匿名商品摘要正常返回 20 条。 |
+| 双远端 | 本地、GitHub `origin/main`、Gitee `gitee/main` 均为 `49da910525a63d32ea5c9103f5ff02b11d9ab101`。 |
+| 非阻断注解 | Node.js 20 deprecated，相关 actions 被强制跑在 Node.js 24；与前序一致，不阻断本次发布。 |
+
 ### 11.3 边界与未覆盖项
 
 - 本轮为本地门禁与静态语义/热区收口，未重新执行已认证会话现场链路；第三方生产渠道凭据缺口与 `disabled/off/console/dev` 保守口径不变。
 - 研究本地 mock 占位、生产库迁移 `0024/0025` 只读复核、SSG 覆盖率、GitLab 镜像、Gitee Go 发布、Pages/GHCR 自动触发、Android 上架密钥等边界沿用 §9.4 与 `docs/50`。
-- 文档回写见 `docs/53` 附录 D；代码提交与推送后工作流/生产探针复核结果另记于本节后续小节。
+- 文档回写见 `docs/53` 附录 D；代码提交 `8433302`、文档提交 `49da910`，推送后工作流与生产探针复核结果见 §11.2.1。
