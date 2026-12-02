@@ -376,3 +376,84 @@
 - 死样式删除口径：扫描脚本仅作候选线索，删除任一候选类前在该文件模板段（含 `:class` 拼接变体）人工 grep 复核命中数；0 命中且非骨架/变体基类才删除。嵌套后代选择器、动态拼接类名、数字/单位 token 造成的脚本误报，以及 JS 运行时注入的 `App.vue` 备案/浮动按钮类均保留。
 - 本轮未重新执行已认证会话现场链路；第三方生产渠道凭据缺口与 `disabled/off/console/dev` 保守口径不变；研究本地 mock 占位、生产库迁移 `0024/0025` 只读复核、SSG 覆盖率、GitLab 镜像、Gitee Go 发布、Pages/GHCR 自动触发、Android 上架密钥等边界沿用 §9.4 与 `docs/50`。
 - 文档回写见 `docs/53` 附录 E。
+
+---
+
+## 13. 边界专项复核：交易链登录态冒烟、迁移口径与部署接线（2026-12-02）
+
+> **定位**：Wave 8 收尾后，对前序一直「未扩线」的边界项逐项接管排查。本轮**不改 API 契约、路由表、Store 契约、第三方依赖、会话逻辑或生产数据**；只在本地可验证范围内做实测，被凭据 / 外部环境阻断的项单独定性，不伪造联调结果。
+
+### 13.1 复核范围与方法
+
+| 编号 | 边界项 | 方法 | 结论定性 |
+| --- | --- | --- | --- |
+| 78 | 未扩线边界现状盘点 | 只读核对仓库结构、迁移 SQL、七份 GitHub 工作流、Gitee Go 流水线、`.secrets` 键名、本地 PG 环境 | 完成，逐项定性见 13.2–13.5 |
+| 79 | SSG 覆盖率口径 | 复核 `scripts/generate-seo.mjs` 预算与生产目录规模 | 产物预算内设计取舍，非缺陷（见 13.3） |
+| 80 | 迁移与数据库口径复核 | 核对 `infra/sql/` 0024/0025/0026 幂等性与本地 / CI / 生产库可达性 | 迁移链可在干净库顺序执行；生产库完整性受只读凭据阻断（见 13.4） |
+| 81 | 交易链登录态本地链路复核 | 本地内存 API 起服务，已认证会话走真实 HTTP 往返冒烟 | 本地 HTTP 链路全绿（见 13.2） |
+| 82 | 部署 / 镜像 / 托管 / 上架接线核查 | 逐份重读工作流触发方式、凭据判定与缺变量清单 | 主发布通道通；其余按凭据 / 平台条件阻断（见 13.5） |
+
+### 13.2 交易链登录态本地 HTTP 冒烟（任务 81）
+
+本地以 `ALLOW_MEMORY_STORE=1`、`SEED_DEMO_PRODUCTS=1`、`MALL_DEMO_MODE=off` 起内存 API（端口 8099），注册邮箱账号取得 `accessToken` 后走真实 HTTP 往返，实测结果：
+
+| 步骤 | 接口 | 实测 |
+| --- | --- | --- |
+| 注册 | `POST /auth/register/email` | ✅ 返回账号号与 `accessToken` |
+| 加购 2 件 | `POST /mall/cart` | ✅ 行内数量 2，库存 120，可售，小计 59800 分 |
+| 改量到 3 | `PATCH /mall/cart/:productId` | ✅ 行内数量 3 |
+| 查购物车 | `GET /mall/cart` | ✅ 1 行、合计 3 件 |
+| 创建订单 | `POST /mall/orders`（整车 `fromCart`） | ✅ 真实落单（订单号非 `DEMO-` 前缀），`status=pending`，应付 89700 分（3 × 29900，金额勾稽一致） |
+| 订单列表 | `GET /mall/orders` | ✅ 回显 1 条 |
+| 订单详情 | `GET /mall/orders/:orderNo` | ✅ `pending`、1 行明细 |
+| 加入收藏 | `POST /mall/favorites/items` | ✅ 成功 |
+| 收藏夹列表 | `GET /mall/favorites/folders` | ✅ 1 个默认夹 |
+| 收藏态 | `GET /mall/favorites/state/:productId` | ✅ `favorited=true` |
+| 收藏项列表 | `GET /mall/favorites/items` | ✅ 1 项 |
+| 取消订单 | `POST /mall/orders/:orderNo/cancel` | ✅ `status=cancelled` |
+| 匿名门禁 | `GET /mall/cart`（无 Token） | ✅ HTTP 401 拦截 |
+
+补充口径：
+
+- 内存驱动下随包发布的 `catalog.json` 快照由 catalog-source 只读层接管公开读；快照商品未 `catalog:sync` 入库，store 层 `findById` 不命中，加购会返回「尚未同步到本地」。冒烟选用内存种子商品（store 层有库存、`priceFen>0`、未下架）；种子商品带 `isDemo=true`，公开详情层按既有口径排除（404），但加购 / 下单路径不读详情层，不影响本次链路验证。
+- 购物车行内勾选、步进、包装换算、失效行保留、三层优惠汇总、满减、支付幂等与回调、收藏夹夹级操作 / 移动 / 默认夹 / 复制 / 新建 / 改名 / 删除、评论链路，已由后端 MemoryStore 单测与真实 PG 集成测试断言（`test/mall.test.ts`、`pay-create-order.test.ts`、`order-stock-rollback.test.ts`、`pay-alipay-notify.test.ts`、`comments.test.ts`、`test/postgres.integration.test.ts`）。
+- **仍未覆盖**：已认证会话在前端 H5 / App 真机或浏览器现场点击验证；本轮只到后端 HTTP 往返层。
+
+### 13.3 SSG 覆盖率口径（任务 79）
+
+- `scripts/generate-seo.mjs` 设计为「头部商品静态快照 + 全量 sitemap 索引」：详情快照上限 300（`MIXMAPP_SEO_PRODUCTS`），sitemap 商品 URL 上限 3000（`MIXMAPP_SEO_SITEMAP_PRODUCTS`），分类快照上限 24，sitemap 分类全量；数据取自生产公开只读接口，接口不可达时降级不阻断构建。
+- 实测生产分类 84 个；本地 `release/prod-catalog/catalog.json` 含 15045 商品、7 分类。详情快照 300 < 商品总量、sitemap 商品 3000 < 商品总量，属产物体积 / 构建预算内的取舍，不是缺口缺陷。
+- 分类列表中混入的女装类目（羽绒服 / 套装等）属已入库的既有数据，按硬约束保留不动，不再重新抓取或清洗。
+
+### 13.4 迁移与数据库口径（任务 80）
+
+- `infra/sql/` 0001–0026 中，本轮重点核对：
+  - `0024_product_enrichment.sql`：`alter table products add column if not exists enrichment jsonb`。
+  - `0025_comments.sql`：建 `product_comments`（作者外键 `on delete set null`，昵称留快照；公开读只放行 `approved`；`target_type='product'`、状态 `pending/approved`、正文 2–500 字约束）与目标索引。
+  - `0026_demo_product_flag.sql`：`products.is_demo boolean not null default false`，标记 `mix-p-1001..1020` 且 `source_key` 为空的种子商品，并建部分索引。
+  - 三者全部 `if not exists` 幂等；迁移器 `services/api/src/db/migrate.ts` 按文件名顺序记录到 `schema_migrations`。
+- 本地：无 `.env`、无 `DATABASE_URL`；本机虽装有 PostgreSQL 17 且 5432 在监听，但 `mixmapp` 用户默认凭据验证失败；生产库连接串 / SSH 凭据不在本地。
+- CI `ci.yml` 在 `postgres:16-alpine` 干净服务上跑全量 `db:migrate` + 真实 PG 集成测试且全 success，可证明迁移链能在干净库顺序执行、0024/0025/0026 不报错。
+- **阻断项**：生产库是否已应用 0024/0025/0026，缺生产只读连接凭据，本地无法独立复核。
+
+### 13.5 部署 / 镜像 / 托管 / 上架接线核查（任务 82）
+
+| 通道 | 触发方式 | 凭据 / 变量判定 | 当前状态 |
+| --- | --- | --- | --- |
+| `deploy.yml`（腾讯云服务器主发布） | push main + `workflow_dispatch` | `SSH_READY = secrets.DEPLOY_SSH_KEY_B64 != ''`；缺凭据整段跳过 | **主通道已通**：Wave 8 Deploy run 成功，API+H5 原子发布、版本断言、健康校验通过；生产探针 `healthz=ok`、`version=0.0.2`、`env=production`、`demoMode=false`。 |
+| `rollback.yml`（一键回滚） | 仅 `workflow_dispatch`（输入回退步数） | 同 `DEPLOY_SSH_KEY_B64 / DEPLOY_HOST / DEPLOY_USER`；与 deploy 共用 `deploy-production` 并发锁与远端 flock | 复用 `deploy/rollback.sh`（版本号回退 + 重启后健康检查）；回滚后只断言「正式号 + 服务健康」，不断言具体版本号。无凭据时跳过并提示。 |
+| `image.yml`（GHCR 镜像） | push 自动段已注释，**仅手动 `workflow_dispatch`** | 内置 `GITHUB_TOKEN` 登录，无需额外 secret；镜像 `ghcr.io/<owner>/mixmapp`，打 `:sha` / `:latest`，含迁移 + 容器启动冒烟 | 自动推送暂停，项目收敛到腾讯云服务器。恢复自动推送取消 push 段注释即可。 |
+| `pages.yml`（GitHub Pages） | push 自动段已注释，**仅手动 `workflow_dispatch`** | `PAGES_API_BASE` 默认 `api.mixm.top`；`deploy-pages@v4` 发布单文件 H5 | 自动发布暂停。恢复自动发布取消 push 段注释即可。 |
+| `android.yml`（APK / AAB） | push main + `workflow_dispatch` | `HAS_SIGNING` 由 `ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD` 四项判定 | 最近 run 四项 secret 已配齐：decode keystore → `bundleRelease` → badging / AAB 签名校验 → 上传 AAB 全 success，**并非缺签名的自签名产物**。剩余只是**未上架应用商店、未过商店审核**。 |
+| `.gitee/pipeline.yml`（Gitee Go → Cloudflare Pages） | push main/develop + PR main | gates 步全量门禁；publish 步 `node scripts/deploy-static.mjs` | 缺变量：`MIXMAPP_API_BASE`（缺失硬报错退出）、`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`（缺失则 SKIP 跳过静态端发布）；`CF_PAGES_PROJECT` 可选（默认 `mixmapp`）。 |
+| `ops-nightly.yml`（定时巡检 + 备份） | cron `20 18 * * *`（北京 02:20） | SSH 到 `/opt/mixmapp/current`，读 `/etc/mixmapp/api.env`，`scripts/backup.mjs` 落 `/var/lib/mixmapp/backups` | 复用部署 SSH 凭据；随主发布通道同一把访问权限。 |
+
+### 13.6 仍被外部条件阻断、本轮未打通的边界
+
+- **第三方生产渠道凭据**：支付（微信 / 支付宝）、短信阿里云、地图高德、推送极光 / FCM、AI、OAuth；研究前端仍为本地 mock 占位。缺凭据时 `/meta` 保持 `disabled/off/console/dev` 保守口径，不做真实联调。
+- **生产 PG 迁移完整性**：缺生产只读连接 / SSH 凭据，0024/0025/0026 是否已在生产库应用未独立复核。
+- **托管 / 镜像自动发布**：GHCR、GitHub Pages 自动段为有意注释（仅手动）；Gitee Go → CF Pages 缺上述四个变量；GitLab 镜像未接通。
+- **Android 上架**：签名链路已通，但 AAB 未上架应用商店、未过商店审核。
+- **前端真机 / 浏览器现场点击**：已认证会话的 H5 / App 端到端点击验证未做，后端契约与逻辑已由单测 + PG 集成测试 + 本轮 HTTP 冒烟覆盖。
+- **旧域**：`https://www.mix.top/` 仍 `/lander` 停放，与主域 `mixm.top` 解析状态不同；Node.js 20 deprecated，相关 actions 被强制跑 Node 24，非阻断。
+- 复核基线：本地、GitHub `origin/main`、Gitee `gitee/main` 均为 `92d15d454be7cf1becba34495a232642e55825a7`；生产探针 `healthz=ok`、`meta.version=0.0.2`、`env=production`、`mall.demoMode=false`、匿名商品 20 条。
