@@ -5,7 +5,7 @@
 > **结论先行**：
 > 1. **纯静态只读站点（首页/分类/商品列表/详情/规格/评论只读）可在 Cloudflare 免费层完整落地**：H5 产物 → Pages，目录快照 → R2 / 静态 JSON，商品图 → R2 公开桶。
 > 2. **完整交易链路（注册登录、购物车、下单、收藏、写评论、账号合并/注销）在免费层复刻属于大工程**：现有后端是 Fastify + PostgreSQL，`Store` 接口 100+ 方法，PG 方言深度耦合；迁 Workers + D1 需要新写一套 SQLite 驱动并把应用打包到 Workers 运行时，不是配置迁移。
-> 3. **当前被阻断的环节**：本地与 GitHub Secrets 均无 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`，无法创建 Pages 项目、绑定 R2/D1/KV 或发布；自定义域 `mixm.top`（主）与 `laal.top`（第二接入域/别名）的 DNS 现仍指向旧 IP，需在域名侧改接 Cloudflare。
+> 3. **当前被阻断的环节**：本地与 GitHub Secrets 均无 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`，无法创建 Pages 项目、绑定 R2/D1/KV 或发布；自定义域仅 `mixm.top` 主域（`laal.top` 已决策不接入、不联调），其 DNS 现仍指向旧 IP，需在域名侧改接 Cloudflare。
 
 ---
 
@@ -177,15 +177,13 @@
 | 阶段 1 上线 Pages | 二选一：① **NS 委派**：`mixm.top` NS 改到 Cloudflare 分配的 nameserver，全站走 CF 代理；② **CNAME**：`www` 等子域 CNAME 到 `<pages-project>.pages.dev`，Pages 控制台添加自定义域并通过校验 | 裸域 `mixm.top` 若不走 NS 委派，需用平台根域兜底记录；旧 `api/img/cloud/gray/preview/test` vhost 在阶段 1 无对应后端，先不解析或指向 Pages 占位 |
 | 阶段 2 接 Workers | `api.mixm.top`（或同源 `/api/v1` 路由）绑定到 Workers/Functions；CORS 白名单加入 Pages 域 | 现有 adapter/路由以旧 nginx 反代 `/mixmapp/` 为蓝本，需在 CF 路由层对齐前缀 |
 
-### 6.1 第二接入域 `laal.top`（2026-12-03 决策）
+### 6.1 `laal.top` 排除说明（2026-12-03 决策）
 
-`laal.top` 经决策作为**同一 CF Pages 项目的第二接入域/别名**接入，与 `mixm.top` 同站同源；不单独起后端、不单独绑 R2/D1。主入口仍是 `www.mixm.top`。
+`laal.top` **不接入本项目**：不作第二接入域/别名，不绑 API/媒体/回调，不做 DNS 接线与 CORS 白名单。接入域仅 `mixm.top` 主域，主入口 `www.mixm.top`。
 
-- **实测 DNS（2026-12-03）**：裸域 / `www` / `api` / `mall` A 记录均指向旧停机 CVM `115.159.159.11`；`app` / `m` 无解析；NS 仍在 DNSPod（`gregary/david.dnspod.net`）；80/443 超时不通。
-- **接线**：子域（如 `www.laal.top`）CNAME → `<pages-project>.pages.dev`；裸域 `laal.top` 优先 NS 委派到 Cloudflare（与主域同区托管，证书/路由最顺），若保留 DNSPod NS 则用 CNAME flattening 到 pages.dev。Pages 绑定域后自动签发边缘证书，需先通过域所有权验证。
-- **绑定落点**：`scripts/cf/deploy-pages.mjs` 在发布后经 Cloudflare REST API `POST /accounts/:account/pages/projects/:project/domains` 绑定；域列表由环境变量 `CF_PAGES_DOMAINS`（逗号分隔）传入，CI 经 `vars.CF_PAGES_DOMAINS` 注入。已存在的域自动跳过，绑定失败只警告不阻断本次发布。
-- **CORS**：阶段 1 同源 `/api/v1`；若从 `laal.top` 跨域访问 API，阶段 2 写链路联调时在白名单补 `https://www.laal.top` 与 `https://laal.top`。
-- **前置条件**：CF 凭据齐备、Pages 项目已发布一次取得 pages.dev 目标、域所有权验证通过、DNS 接线完成。原始 DNSPod 表内 45 条 `laal.top` 主机记录保留作注册表，实际只绑定上述入口域，其余占位主机不启用。详细口径见 `deploy/domains.json` → `domainArchitecture.secondaryZones`。
+- 原始 DNSPod 表内 45 条 `laal.top` 主机记录保留在 `deploy/domains.json` → `legacyUnused` 作历史注册表，不改不删；功能路径与配置禁止出现 `laal.top`（门禁 `scripts/domains.mjs` 已列禁止串）。
+- 口径落点：`deploy/domains.json` → `domainArchitecture.excludedZones`；`forbiddenStrings` 明列 `laal.top`。
+- 历史巡检留档（外部 WordPress + zibll 站点）见 `docs/43` §5.13 与 `docs/45`，属另一交付口径，不计入本项目闭环分母。
 
 > 注意：Cloudflare 代理开启后，旧机 3306/22 等端口本就不应对公网开放；迁移完成后应确认无残留指向旧 IP 的记录。
 

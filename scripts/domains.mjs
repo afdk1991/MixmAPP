@@ -7,7 +7,7 @@
  *   node scripts/domains.mjs check   # 校验代码与配置是否和注册表一致
  *
  * 严格口径（2026-11-14 收紧）：
- *   - 注册表只允许出现 xls 表内域名（mixm.top / laal.top）的主机；
+ *   - 注册表只允许出现 xls 表内域名（mixm.top 在用；laal.top 仅 legacyUnused 登记、已排除不接入）的主机；
  *   - recordType / value 必须为 null——表内这三列为空，任何取值都是推测；
  *   - 功能路径不得出现表外域名与拼写域。
  *

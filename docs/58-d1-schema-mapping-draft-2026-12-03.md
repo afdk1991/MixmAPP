@@ -147,7 +147,7 @@
 - 是否先只维持阶段 1 纯静态只读上线，阶段 2 写链路延后。
 - CF 账号与 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` / `CF_PAGES_PROJECT` 由谁提供、在哪个账号建项目。
 - 新环境 `JWT_SECRET` / `ADMIN_TOKEN` 重新生成后的存放位置（GitHub Secrets / Workers 绑定 Secret）。
-- 自定义域：NS 委派到 Cloudflare，还是子域 CNAME 到 Pages 域（旧子域 A 记录仍指到期 CVM `115.159.159.11`）。`mixm.top` 为主域；`laal.top` 已决策为同一 Pages 项目的第二接入域/别名，接入口径见 docs/57 §6.1 与 `deploy/domains.json` → `secondaryZones`。
+- 自定义域：NS 委派到 Cloudflare，还是子域 CNAME 到 Pages 域（旧子域 A 记录仍指到期 CVM `115.159.159.11`）。接入域仅 `mixm.top` 主域；`laal.top` 已决策不接入、不联调，口径见 docs/57 §6.1 与 `deploy/domains.json` → `excludedZones`。
 - 阶段 2 是否引入 KV 做热点目录/会话缓存，以缓解 D1 单写者与读子请求预算。
 
 ## 10. 参考来源

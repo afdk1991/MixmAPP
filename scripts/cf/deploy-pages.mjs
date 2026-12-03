@@ -5,7 +5,7 @@
  * 与旧 deploy-static.mjs 的区别：本模式 API 走同域 Pages Functions（相对 `/api/v1`），
  * 不再要求独立绝对 API 源；Functions 路由与静态数据随站点一起发布。
  *
- * 自定义域绑定：Pages 项目可绑多个自定义域（主域 mixm.top + 第二接入域 laal.top 别名）。
+ * 自定义域绑定：Pages 项目可绑多个自定义域；本项目仅接入 mixm.top 主域，laal.top 已排除不接入。
  * wrangler CLI 无 pages domain 子命令，域绑定走 Cloudflare REST API：
  *   GET  /accounts/:account/pages/projects/:project/domains   列出现有域
  *   POST /accounts/:account/pages/projects/:project/domains   body {"name":"<domain>"}
@@ -16,7 +16,7 @@
  *   CLOUDFLARE_API_TOKEN      Cloudflare API Token（Pages 部署 + 域绑定权限）
  *   CLOUDFLARE_ACCOUNT_ID     账号 ID
  *   CF_PAGES_PROJECT          Pages 项目名，默认 mixmapp
- *   CF_PAGES_DOMAINS          可选，逗号分隔的额外自定义域（如 www.laal.top,laal.top）
+ *   CF_PAGES_DOMAINS          可选，逗号分隔的额外自定义域（仅 mixm.top 子域；laal.top 禁止填入）
  *
  * 前置组装：先 `pnpm cf:prepare`（目录分片）与 `pnpm cf:build`（组装 _site）。
  */
