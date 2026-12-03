@@ -130,6 +130,26 @@
 5. **meta 降级**：只读层 `/meta` 返回保守 `thirdParty` 快照与 `mall.demoMode=true`；未开放的写接口统一返回未开通口径，不报错破页。
 6. **目录快照裁剪**：15,045 条全量 JSON 较大，可按列表/详情/分类/规格拆成若干分片对象（首屏分类 + 热门商品 + 分页切片），避免单次请求拉全量。
 
+#### 阶段 1 落地状态（2026-12-03，代码骨架已闭环并推双远端 `33cf4ee`）
+
+**已落地的工程件**（源码入库；组装产物 `deploy/cf/_site/`、wrangler 缓存 `.wrangler/` 已 gitignore）：
+
+| 件 | 路径 | 说明 |
+| --- | --- | --- |
+| 只读 Functions | `deploy/cf/functions/api/v1/` | `meta`/`healthz`/`mall/products`/`products/summary`/`products/:id`/`categories`/`specs`/`home/ggs`/`home/rcs`/`mall/comments`，响应形状逐项对齐后端公开读契约 |
+| 边缘目录库 / 搜索归一 | `deploy/cf/functions/_lib/` | `catalog.js`（分片适配查询/过滤/排序/分类/规格/推荐）、`search.js`（归一/分词/分类/匹配，移植自 `services/api/src/lib/search.ts`）、`http.js`（响应/分页/查询解析） |
+| 目录分片预编译 | `scripts/cf/prepare-catalog.mjs` | 快照 → `data/meta.json` + `index.json`（卡片索引）+ `products/<code>.json`（完整 DTO 分片） |
+| 站点组装 / 发布 / R2 上传 | `scripts/cf/build-pages.mjs`、`deploy-pages.mjs`、`upload-r2.mjs` | 组装 `_site`、缺凭据 SKIP 发布、R2 图片批量上传草案 |
+| Pages 配置 / 回退 | `deploy/cf/wrangler.toml`、`_redirects` | 静态目录 `_site`、Functions 自动识别；SPA history 回退，静态资产与函数路径优先 |
+| CI 草案 | `.github/workflows/cf-pages.yml` | push/dispatch 触发；缺快照或缺 CF 凭据均 SKIP 不染红 |
+| 命令 | `package.json` | `cf:prepare` / `cf:build` / `cf:dev` / `cf:deploy` / `cf:upload-r2` |
+
+**本地真机验证（`wrangler pages dev`）结论**：15,045 条与分类计数一致；列表/分页/关键词/分类过滤 200；详情取片完整 DTO，不存在 404；分类/规格/推荐/广告位/评论 200 空兜底；静态 data、首页 HTML、静态资源 200，API 基址已注入同源 `/api/v1`。`repo-lint`、`typecheck` 全绿。
+
+**分片体积优化结论**：卡片索引 `specs` 仅保留过滤/展示白名单键（规格/标准/等级/材质/牙别/表面处理/品牌），包装/库存状态/千支面价/折扣等只留详情分片；`index.json` 由 14.10 MB 裁到 12.61 MB，详情分片 20.07 MB 不变。搜索索引行仍纳入完整规格键值，保持与后端搜索口径一致。遗留大头：`_search.text` 约 3.7 MB，阶段 2 再评估分词倒排或索引外置。
+
+**仍阻断在外部凭据**（本机无、无法代跑）：CF 账号与 `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`/`CF_PAGES_PROJECT`；R2 建桶后传 1,096 张商品图（76.2 MB）；自定义域 NS 委派或子域 CNAME（旧子域 A 记录仍指到期 CVM `115.159.159.11`）。
+
 ### 阶段 2 · 免费后端补交易（Workers + D1，大工程，可选）
 
 **前提**：阶段 1 只读站点稳定；确认需要在免费层开放注册/下单/收藏等真实写状态。
@@ -185,10 +205,10 @@
 
 ### 7.3 本地可立即推进（不依赖 CF 账号）
 
-- 梳理并落地阶段 1 代码改造点：只读 Functions 目录源移植、R2 上传脚本、`_redirects`、前端基址注入适配、目录分片方案。
-- 复核 `catalog.json` 字段 → `MallProductDto` 映射（`sourceKey/name/brand/categoryCode/specs/priceFen/stock/images[].staged/description`）。
-- 准备 D1 schema 映射草案（0001–0026 → SQLite 方言），供阶段 2 启动。
-- 更新 CI：把 Pages 发布从"缺凭据 SKIP"调整为"凭据齐全即发布"，并移除已失效的旧 SSH 发布段。
+- ✅ 阶段 1 代码改造点：只读 Functions 目录源移植、R2 上传脚本、`_redirects`、前端基址注入适配、目录分片方案（详见 §5 落地状态）。
+- ✅ 复核 `catalog.json` 字段 → `MallProductDto` 映射（`sourceKey/name/brand/categoryCode/specs/priceFen/stock/images[].staged/description`），卡片索引补齐 `stock/inStock/unit/packQty/categoryPath`。
+- ⬜ 准备 D1 schema 映射草案（0001–0026 → SQLite 方言），供阶段 2 启动。
+- ✅ CI 草案：`.github/workflows/cf-pages.yml` 缺凭据 SKIP 不染红；旧 SSH 发布段保留在 `deploy.yml`，阶段 1 不走该通道。
 
 ---
 

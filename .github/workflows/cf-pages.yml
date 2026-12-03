@@ -1,0 +1,117 @@
+name: CF Pages
+
+# Cloudflare Pages 阶段 1 只读目录站发布草案。
+#
+# 与旧 deploy.yml（腾讯云 SSH，随旧机到期失效）相互独立；本工作流走 Cloudflare 免费组件。
+#
+# 数据口径（务必注意）：
+#   .gitignore 排除了 release/prod-catalog/catalog.json 与图片，CI checkout 默认【没有】商品快照。
+#   缺快照时 cf:prepare 无法重建 data 分片，工作流只构建前端骨架并 SKIP 数据/发布，不染红。
+#   真机上线推荐在开发机本地执行：
+#     pnpm build:h5 && pnpm cf:prepare && pnpm cf:build && pnpm cf:deploy
+#   若要在 CI 携带数据，请把快照作为 artifact/release asset 注入 release/prod-catalog/ 后重跑。
+#
+# 阻断凭据（GitHub Secrets，缺则部署步骤 SKIP，不失败）：
+#   CLOUDFLARE_API_TOKEN   Cloudflare API Token（Pages 部署权限）
+#   CLOUDFLARE_ACCOUNT_ID  账号 ID
+# 仓库变量（可选）：
+#   CF_PAGES_PROJECT       Pages 项目名，默认 mixmapp
+#   MIXMAPP_MEDIA_BASE     媒体域（R2 公开域），缺省同源 /media
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/cf/**'
+      - 'scripts/cf/**'
+      - 'apps/app/**'
+      - 'packages/**'
+      - '.github/workflows/cf-pages.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: cf-pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 组装 Pages 站点
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      has_catalog: ${{ steps.catalog.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: 构建 H5 产物（同源只读 API 基址 /api/v1）
+        env:
+          MIXMAPP_API_BASE: /api/v1
+        run: pnpm build:h5
+
+      - name: 检测商品快照是否在检出内
+        id: catalog
+        run: |
+          if [ -f release/prod-catalog/catalog.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "✓ 检出内含商品快照，预编译目录分片"
+            pnpm cf:prepare
+            pnpm cf:build
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "SKIP CI 检出内无 release/prod-catalog/catalog.json（.gitignore 排除）"
+            echo "  数据主路径：开发机本地 pnpm cf:prepare && pnpm cf:build；或把快照注入 release/prod-catalog/ 后重跑。"
+            # 仍组装前端骨架（无 data 分片），便于凭据就绪后先发布静态壳。
+            pnpm cf:build
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cf-site
+          retention-days: 14
+          path: deploy/cf/_site
+
+  deploy:
+    name: 发布到 Cloudflare Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CF_READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cf-site
+          path: deploy/cf/_site
+
+      - name: 安装 wrangler（npx 按需拉取）
+        run: npx --yes wrangler --version
+
+      - name: 发布 Pages（缺凭据则 SKIP，不染红）
+        if: env.CF_READY == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'mixmapp' }}
+          MIXMAPP_MEDIA_BASE: ${{ vars.MIXMAPP_MEDIA_BASE }}
+        run: node scripts/cf/deploy-pages.mjs
+
+      - name: 无 CF 凭据时跳过
+        if: env.CF_READY != 'true'
+        run: |
+          echo "SKIP 未配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID，Pages 未发布。"
+          echo "  凭据就绪后可在开发机本地执行 pnpm cf:deploy，或在仓库 Secrets 补齐后重跑本工作流。"

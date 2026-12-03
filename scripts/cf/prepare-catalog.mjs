@@ -73,6 +73,11 @@ function stableCatalogId(sourceKey) {
   return `p_${createHash('sha1').update(sourceKey).digest('hex').slice(0, 24)}`;
 }
 
+// 卡片索引 specs 白名单：只保留列表过滤与卡片规格行需要的键；
+// 包装/库存状态/千支面价/折扣/货号等只进详情分片，不进卡片索引，压低边缘加载体积。
+// 过滤口径见 functions/_lib/catalog.js matchCards；与后端过滤白名单一致。
+const CARD_SPEC_KEYS = new Set(['规格', '标准', '等级', '材质', '牙别', '表面处理', '品牌']);
+
 const raw = JSON.parse(readFileSync(inputFile, 'utf8'));
 if (!raw || !Array.isArray(raw.products) || raw.products.length === 0) {
   console.error('✗ catalog.json 缺少 products 数组或为空');
@@ -112,6 +117,10 @@ for (const p of raw.products) {
   const categoryPath = p.categoryPath ?? [];
   const categoryName = categoryNames.get(p.categoryCode) ?? categoryPath[0] ?? p.categoryCode;
   const specs = p.specs ?? {};
+  // 卡片索引只带白名单规格键；完整 specs 留在详情分片。
+  const cardSpecs = Object.fromEntries(
+    Object.entries(specs).filter(([k]) => CARD_SPEC_KEYS.has(k)),
+  );
 
   const dto = {
     id,
@@ -153,6 +162,8 @@ for (const p of raw.products) {
   else fullByCode.set(p.categoryCode, [dto]);
 
   // 卡片索引：列表/搜索/分类导航用，不带 description 与完整 images 数组。
+  // 渲染/判定所需的轻量标量与小数组一并带上（stock/inStock/unit/packQty/categoryPath），
+  // 与后端目录源 DTO 口径对齐；价格富化字段（priceLi/discountPct 等）快照无数据，不下发。
   indexItems.push({
     id,
     code: p.categoryCode,
@@ -162,8 +173,13 @@ for (const p of raw.products) {
     cover: dto.cover,
     priceFen: dto.priceFen,
     priceSource,
+    stock: 0,
+    inStock: false,
     categoryName,
-    specs,
+    ...(categoryPath.length ? { categoryPath } : {}),
+    ...(p.unit ? { unit: p.unit } : {}),
+    ...(p.packQty != null ? { packQty: p.packQty } : {}),
+    specs: cardSpecs,
     _search: search,
   });
 
