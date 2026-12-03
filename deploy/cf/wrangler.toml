@@ -26,3 +26,8 @@ compatibility_date = "2026-12-03"
 # [[kv_namespaces]]
 # binding = "APP_KV"
 # namespace_id = "<kv-namespace-id>"
+#
+# 自定义域（mixm.top 主域 + laal.top 第二接入域/别名）不在此 toml 声明：
+# Pages 域绑定由 scripts/cf/deploy-pages.mjs 经 Cloudflare REST API 完成，
+# 域列表经环境变量 CF_PAGES_DOMAINS（逗号分隔）传入；绑定后 DNS 接线见 deploy/domains.json
+# → domainArchitecture.secondaryZones。

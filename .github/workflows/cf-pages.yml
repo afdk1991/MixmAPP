@@ -107,6 +107,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'mixmapp' }}
+          CF_PAGES_DOMAINS: ${{ vars.CF_PAGES_DOMAINS }}
           MIXMAPP_MEDIA_BASE: ${{ vars.MIXMAPP_MEDIA_BASE }}
         run: node scripts/cf/deploy-pages.mjs
 

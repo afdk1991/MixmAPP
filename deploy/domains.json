@@ -1941,20 +1941,51 @@
     },
     {
       "value": "laal.top",
-      "reason": "表内另一域名但与本项目无关；功能路径禁止接入"
+      "reason": "2026-12-03 决策改为同一 CF Pages 项目的第二接入域/别名（见 domainArchitecture.secondaryZones）；历史 legacyUnused 记录保留作原始注册表，接入规划以 secondaryZones 为准。"
     }
   ],
   "domainArchitecture": {
-    "$comment": "主域 + 子域职责分配（2026-11-14 定案改版）。只允许使用 xls 表内主机名，不新增任何域名；laal.top 明确不参与。recordType/value 仍为 null，绑定前必须在 DNSPod 控制台核对。切换序列见 2026-11-14/deploy-domains/outputs/切换与回退序列.md。",
+    "$comment": "主域 + 子域职责分配（2026-11-14 定案改版；2026-12-03 增补第二接入域 laal.top）。主入口只允许使用 xls 表内 mixm.top 主机名；laal.top 经 2026-12-03 决策作为同一 CF Pages 项目的第二接入域/别名，详见 secondaryZones。recordType/value 仍为 null，绑定前必须在 DNSPod / Cloudflare 控制台核对。",
     "primaryZone": "mixm.top",
     "primaryHost": "www.mixm.top",
-    "primaryReason": "2026-11-14 定案：主入口迁到 www.mixm.top，裸域 mixm.top 只做 301 到 www。www 在 xls 表内（sourceRows 5/6，备注「主站常规访问入口｜官方门户网站」），语义与官网 / H5 正式站一致；cloud.mixm.top 于 2026-11-15 曾标记退役、同日恢复，现为兼容入口（只服务存量 H5 与旧 APK 内嵌基址），不再作主入口、也不再作新包 API 宿主。主域只能是 mixm.top——laal.top 与本项目无关，mix.top 是拼写域。",
+    "primaryReason": "2026-11-14 定案：主入口迁到 www.mixm.top，裸域 mixm.top 只做 301 到 www。www 在 xls 表内（sourceRows 5/6，备注「主站常规访问入口｜官方门户网站」），语义与官网 / H5 正式站一致；cloud.mixm.top 于 2026-11-15 曾标记退役、同日恢复，现为兼容入口（只服务存量 H5 与旧 APK 内嵌基址），不再作主入口、也不再作新包 API 宿主。主域仍是 mixm.top；laal.top 为 2026-12-03 增补的第二接入域（别名），mix.top 是拼写域。",
     "rootRedirect": {
       "from": "mixm.top",
       "to": "https://www.mixm.top",
       "status": 301,
       "config": "infra/nginx/mixm.top.conf"
     },
+    "secondaryZones": [
+      {
+        "zone": "laal.top",
+        "relation": "secondary_alias",
+        "status": "planned_no_credentials",
+        "decisionAt": "2026-12-03",
+        "role": "同一 CF Pages 项目的第二接入域/别名入口；与 mixm.top 同站同源，不单独起后端、不单独绑 R2/D1。主入口仍是 www.mixm.top。",
+        "observedDns": {
+          "apex": "A 115.159.159.11（旧停机 CVM，待改）",
+          "www": "A 115.159.159.11（待改）",
+          "api": "A 115.159.159.11（待改）",
+          "mall": "A 115.159.159.11（待改）",
+          "app": "无解析",
+          "m": "无解析",
+          "ns": "DNSPod gregary/david.dnspod.net"
+        },
+        "cutover": {
+          "subdomain": "子域 CNAME → <CF_PAGES_PROJECT>.pages.dev（Pages 绑定域后取目标记录）",
+          "apex": "裸域优先 NS 委派到 Cloudflare（与 mixm.top 同区托管，证书/路由最顺）；若保留 DNSPod NS，用 CNAME flattening 到 pages.dev",
+          "cert": "Pages 绑定自定义域后自动签发边缘证书；待控制台/API 验证域所有权",
+          "cors": "阶段 1 同源 /api/v1；若从 laal.top 跨域访问 API，阶段 2 写链路联调时在 CORS 白名单补 https://www.laal.top 与 https://laal.top"
+        },
+        "prerequisites": [
+          "CF 账号凭据：CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / CF_PAGES_PROJECT",
+          "Pages 项目已发布至少一次，取得 <project>.pages.dev 目标",
+          "域所有权验证（CF 控制台或 API 绑定域）",
+          "DNS 接线：子域 CNAME / 裸域 NS 委派或 flattening"
+        ],
+        "note": "legacyUnused 内 45 条 laal.top 主机记录是 2026-11-05 DNSPod 表原始登记，保留不改；实际接入只绑定本段列出的入口域，其余占位主机不启用。"
+      }
+    ],
     "enabledThisRound": ["www.mixm.top", "api.mixm.top", "img.mixm.top", "mixm.top"],
     "enabledThisRoundReason": "三个子域均在 xls 表内，且服务端能力已存在：www 复用现有 H5 产物与 Nginx root，api 复用同一 Fastify 上游（infra/nginx/api.mixm.top.conf），img 复用 /var/lib/mixmapp/storage/ 直出。裸域 mixm.top 于 2026-11-15 启用 A → 115.159.159.11 并扩 SAN，仅做 80/443 → https://www.mixm.top 的 301。不引入新业务代码，只做 vhost 拆分与解析/证书。",
     "retiringThisRound": [],
@@ -2081,7 +2112,7 @@
       { "platform": "Gitee 镜像", "domain": null, "environment": "—", "status": "no_credentials" },
       { "platform": "ghcr 镜像仓库", "domain": null, "environment": "—", "status": "active" },
       { "platform": "EdgeOne Pages", "domain": null, "environment": "—", "status": "blocked_platform_limit" },
-      { "platform": "Cloudflare Pages / Workers", "domain": null, "environment": "—", "status": "no_credentials" },
+      { "platform": "Cloudflare Pages / Workers", "domain": "mixm.top（主）；laal.top（第二接入域/别名，待绑定）", "environment": "—", "status": "no_credentials" },
       { "platform": "Vercel", "domain": null, "environment": "—", "status": "no_credentials" },
       { "platform": "Sealos", "domain": null, "environment": "—", "status": "no_credentials" },
       { "platform": "IGA Pages", "domain": null, "environment": "—", "status": "no_credentials" }
