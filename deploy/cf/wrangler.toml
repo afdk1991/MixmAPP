@@ -1,0 +1,28 @@
+# Cloudflare Pages 配置草案（阶段 1：静态只读目录站）
+# 文档：docs/57-free-cloudflare-migration-2026-12-03.md
+#
+# 目录约定（wrangler 以本文件所在目录为项目根）：
+#   _site/     静态产物（H5 构建 + data/ 目录分片 + _redirects），由 scripts/cf/build-pages.mjs 组装
+#   functions/ Pages Functions 只读 API（/api/v1/*）
+#
+# 本地预览：
+#   npx wrangler pages dev deploy/cf/_site --compatibility-date=2026-12-03
+# 发布（凭据齐全后）：
+#   npx wrangler pages deploy deploy/cf/_site --project-name=<CF_PAGES_PROJECT>
+name = "mixmapp"
+pages_build_output_dir = "_site"
+compatibility_date = "2026-12-03"
+
+# ─── 阶段 2 接入后端后在此绑定（当前未使用，保持注释） ───
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "<r2-bucket>"
+#
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "<d1-database>"
+# database_id = "<d1-id>"
+#
+# [[kv_namespaces]]
+# binding = "APP_KV"
+# namespace_id = "<kv-namespace-id>"

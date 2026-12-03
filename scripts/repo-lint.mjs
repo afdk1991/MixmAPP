@@ -22,6 +22,8 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const SKIP = new Set([
   'node_modules', 'dist', 'build', 'unpackage', '.git', 'coverage', '.uni', '.gradle',
   'android', 'ios', 'vendor', '.edge-profile', '.edge-profile-research', 'release', 'out', 'storage', '.secrets',
+  // wrangler 本地 dev/构建缓存（.gitignore 已排除），与 deploy/cf/_site 组装产物同样不参与规则检查。
+  '.wrangler', '_site',
   // 与 .gitignore 的 /.screenshots/、/2026-*-*/ 对齐：本地验证截图目录与按日期归档的
   // 临时产物都不入库，也不该参与仓库规则检查（否则 188 处红全是在扫这些临时脚本）。
   '.screenshots',

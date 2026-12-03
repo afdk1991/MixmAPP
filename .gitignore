@@ -85,3 +85,6 @@ probe-output.txt
 
 # 本地 vhost 回滚备份（不入库，保留在本机）
 *.pre-i5.bak
+
+# Cloudflare Pages 组装产物（prepare-catalog.mjs / build-pages.mjs 可重跑重建，体积大不入库）
+deploy/cf/_site/
