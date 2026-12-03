@@ -163,7 +163,8 @@ for (const p of raw.products) {
 
   // 卡片索引：列表/搜索/分类导航用，不带 description 与完整 images 数组。
   // 渲染/判定所需的轻量标量与小数组一并带上（stock/inStock/unit/packQty/categoryPath），
-  // 与后端目录源 DTO 口径对齐；价格富化字段（priceLi/discountPct 等）快照无数据，不下发。
+  // 与后端目录源 DTO 口径对齐；categoryName 前端卡片未消费（面包屑走 categoryPath），
+  // 不下发卡片索引；价格富化字段（priceLi/discountPct 等）快照无数据，不下发。
   indexItems.push({
     id,
     code: p.categoryCode,
@@ -175,7 +176,6 @@ for (const p of raw.products) {
     priceSource,
     stock: 0,
     inStock: false,
-    categoryName,
     ...(categoryPath.length ? { categoryPath } : {}),
     ...(p.unit ? { unit: p.unit } : {}),
     ...(p.packQty != null ? { packQty: p.packQty } : {}),

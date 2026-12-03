@@ -207,7 +207,7 @@
 
 - ✅ 阶段 1 代码改造点：只读 Functions 目录源移植、R2 上传脚本、`_redirects`、前端基址注入适配、目录分片方案（详见 §5 落地状态）。
 - ✅ 复核 `catalog.json` 字段 → `MallProductDto` 映射（`sourceKey/name/brand/categoryCode/specs/priceFen/stock/images[].staged/description`），卡片索引补齐 `stock/inStock/unit/packQty/categoryPath`。
-- ⬜ 准备 D1 schema 映射草案（0001–0026 → SQLite 方言），供阶段 2 启动。
+- ✅ 准备 D1 schema 映射草案（0001–0026 → SQLite 方言）：见 `deploy/d1/schema.sql` 与 `docs/58-d1-schema-mapping-draft-2026-12-03.md`；D1 驱动与 Workers 入口待阶段 2 凭据就绪后实现。
 - ✅ CI 草案：`.github/workflows/cf-pages.yml` 缺凭据 SKIP 不染红；旧 SSH 发布段保留在 `deploy.yml`，阶段 1 不走该通道。
 
 ---
