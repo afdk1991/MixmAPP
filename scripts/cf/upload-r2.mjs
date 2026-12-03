@@ -5,10 +5,10 @@
  * 图片 key 与前端 `/media/products/<basename>` 对齐：R2 公开桶挂在媒体域后，
  * mediaUrl 会把 `/media/...` 拼到 `__MIXMAPP_MEDIA_BASE__`。
  *
- * 前置环境变量：
- *   CF_API_TOKEN       Cloudflare API Token（R2 读写权限）
- *   CF_ACCOUNT_ID      账号 ID
- *   CF_R2_BUCKET       目标桶名
+ * 前置环境变量（与 deploy-pages.mjs / CI 草案对齐；兼容旧 CF_* 名）：
+ *   CLOUDFLARE_API_TOKEN   Cloudflare API Token（R2 读写权限）
+ *   CLOUDFLARE_ACCOUNT_ID   账号 ID
+ *   CF_R2_BUCKET            目标桶名
  *
  * 用法：
  *   # 干跑（默认）：只列出计划上传项，不调用 wrangler
@@ -31,8 +31,8 @@ const manifestFile = join(root, 'release', 'prod-catalog', 'images-manifest.json
 
 const dryRun = process.env.DRY_RUN !== '0';
 const bucket = process.env.CF_R2_BUCKET ?? '';
-const accountId = process.env.CF_ACCOUNT_ID ?? '';
-const apiToken = process.env.CF_API_TOKEN ?? '';
+const accountId = process.env.CLOUDFLARE_ACCOUNT_ID ?? process.env.CF_ACCOUNT_ID ?? '';
+const apiToken = process.env.CLOUDFLARE_API_TOKEN ?? process.env.CF_API_TOKEN ?? '';
 
 function collectFiles() {
   // 优先用 manifest 清单；清单缺失时回退扫描目录。
@@ -61,7 +61,7 @@ if (dryRun) {
 }
 
 if (!bucket || !accountId || !apiToken) {
-  console.error('✗ 实际上传需要 CF_API_TOKEN / CF_ACCOUNT_ID / CF_R2_BUCKET');
+  console.error('✗ 实际上传需要 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / CF_R2_BUCKET');
   process.exit(1);
 }
 
