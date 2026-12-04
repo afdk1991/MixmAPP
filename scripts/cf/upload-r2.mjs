@@ -22,7 +22,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -35,19 +35,23 @@ const accountId = process.env.CLOUDFLARE_ACCOUNT_ID ?? process.env.CF_ACCOUNT_ID
 const apiToken = process.env.CLOUDFLARE_API_TOKEN ?? process.env.CF_API_TOKEN ?? '';
 
 function collectFiles() {
-  // 优先用 manifest 清单；清单缺失时回退扫描目录。
+  // 以本地目录实际存在的文件为准；manifest 仅作并入参考（早期子集，可能不全）。
+  // 最终只保留目录里真实存在的文件，避免对缺失对象报错，也不漏传本地已有图。
+  const names = new Set();
+  if (existsSync(imageDir)) {
+    for (const name of readdirSync(imageDir)) {
+      if (statSync(join(imageDir, name)).isFile()) names.add(name);
+    }
+  }
   if (existsSync(manifestFile)) {
     const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
-    const files = Array.isArray(manifest.files) ? manifest.files : [];
-    return files
-      .map((f) => (typeof f === 'string' ? f : f.file))
-      .filter(Boolean)
-      .map((rel) => basename(rel));
+    const listed = Array.isArray(manifest.files) ? manifest.files : [];
+    for (const f of listed.map((x) => (typeof x === 'string' ? x : x.file)).filter(Boolean)) {
+      const base = basename(f);
+      if (existsSync(join(imageDir, base))) names.add(base);
+    }
   }
-  if (existsSync(imageDir)) {
-    return readdirSync(imageDir).filter((name) => statSync(join(imageDir, name)).isFile());
-  }
-  return [];
+  return [...names];
 }
 
 const files = collectFiles();
