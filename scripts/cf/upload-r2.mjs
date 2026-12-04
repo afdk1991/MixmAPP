@@ -24,15 +24,17 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadCfEnv } from './_env.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const imageDir = join(root, 'release', 'prod-catalog', 'products');
 const manifestFile = join(root, 'release', 'prod-catalog', 'images-manifest.json');
 
-const dryRun = process.env.DRY_RUN !== '0';
-const bucket = process.env.CF_R2_BUCKET ?? '';
-const accountId = process.env.CLOUDFLARE_ACCOUNT_ID ?? process.env.CF_ACCOUNT_ID ?? '';
-const apiToken = process.env.CLOUDFLARE_API_TOKEN ?? process.env.CF_API_TOKEN ?? '';
+const env = loadCfEnv();
+const dryRun = env.DRY_RUN !== '0';
+const bucket = env.CF_R2_BUCKET ?? '';
+const accountId = env.CLOUDFLARE_ACCOUNT_ID ?? env.CF_ACCOUNT_ID ?? '';
+const apiToken = env.CLOUDFLARE_API_TOKEN ?? env.CF_API_TOKEN ?? '';
 
 function collectFiles() {
   // 以本地目录实际存在的文件为准；manifest 仅作并入参考（早期子集，可能不全）。
@@ -85,7 +87,7 @@ for (const name of files) {
     {
       stdio: 'inherit',
       shell: process.platform === 'win32',
-      env: { ...process.env, CLOUDFLARE_API_TOKEN: apiToken, CLOUDFLARE_ACCOUNT_ID: accountId },
+      env: { ...env, CLOUDFLARE_API_TOKEN: apiToken, CLOUDFLARE_ACCOUNT_ID: accountId },
     },
   );
   if (res.status === 0) ok += 1;

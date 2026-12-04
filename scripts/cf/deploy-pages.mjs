@@ -23,6 +23,7 @@
 import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { loadCfEnv } from './_env.mjs';
 
 const siteDir = resolve('deploy/cf/_site');
 if (!existsSync(resolve(siteDir, 'index.html'))) {
@@ -30,14 +31,15 @@ if (!existsSync(resolve(siteDir, 'index.html'))) {
   process.exit(1);
 }
 
-const token = process.env.CLOUDFLARE_API_TOKEN;
-const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+const env = loadCfEnv();
+const token = env.CLOUDFLARE_API_TOKEN;
+const account = env.CLOUDFLARE_ACCOUNT_ID;
 if (!token || !account) {
   console.info('SKIP 缺少 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID，跳过 Pages 发布');
   process.exit(0);
 }
 
-const project = process.env.CF_PAGES_PROJECT ?? 'mixmapp';
+const project = env.CF_PAGES_PROJECT ?? 'mixmapp';
 
 /** 读取现有自定义域，返回 name 集合；失败返回空集合并由调用方决定跳过。 */
 async function listBoundDomains(base, headers) {
@@ -49,7 +51,7 @@ async function listBoundDomains(base, headers) {
 
 /** 绑定 CF_PAGES_DOMAINS 列出的额外自定义域；已存在则跳过，失败只警告不阻断发布。 */
 async function bindDomains() {
-  const raw = process.env.CF_PAGES_DOMAINS ?? '';
+  const raw = env.CF_PAGES_DOMAINS ?? '';
   const domains = [...new Set(raw.split(',').map((d) => d.trim()).filter(Boolean))];
   if (domains.length === 0) return;
 
@@ -91,7 +93,7 @@ const args = [
 const res = spawnSync('npx', args, {
   stdio: 'inherit',
   shell: process.platform === 'win32',
-  env: { ...process.env, CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account },
+  env: { ...env, CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account },
 });
 if (res.status !== 0) {
   console.error(`✗ Cloudflare Pages 发布失败（exit ${res.status}）`);
