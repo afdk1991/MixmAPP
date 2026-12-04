@@ -10,7 +10,7 @@
 
 - 本地阶段 1 只读骨架已闭环并通过门禁：`repo-lint`、`domains check`、`typecheck`（ids/contracts/api/app）全绿；`wrangler pages dev` 本地回归 9 个只读端点 200，`summary.total=15045`，列表/详情形状对齐后端契约。
 - `deploy/cf/_site/` 已组装：H5 产物 + `_redirects` + `data/` 分片（`meta.json` 0.14 MB、`index.json` 12.15 MB、`products/` 20.07 MB）+ 同级 `functions/`（10 路由 + `_lib/`）。
-- **阻断项仍是外部账号凭据**：本机环境变量、`.secrets/`、`~/.wrangler` 登录态、GitHub Secrets、浏览器会话均无 Cloudflare 凭据；`mixm.top` NS 仍在 DNSPod（`gregary/dnspod.net` / `david/dnspod.net`），旧子域 A 记录仍指向到期 CVM `115.159.159.11`。
+- **阻断项仍是 Cloudflare 账号凭据**：本机环境变量、`.secrets/`、`~/.wrangler` 登录态、GitHub Secrets、浏览器会话均无 CF 凭据；`mixm.top` NS 仍在 DNSPod（`gregary/dnspod.net` / `david/dnspod.net`），旧子域 A 记录仍指向到期 CVM `115.159.159.11`。DNSPod 解析权限本机已有（`.secrets/tencentcloud.env`，经 `scripts/dnspod.mjs` 实测有效），DNS 增删改可脚本执行。
 - 旧 CVM 生产数据（用户/订单/支付/评论/收藏/地址/会话/OAuth 绑定、本机 pg_dump、`api.env`）未取回，**新库从零，旧生产数据不可恢复**。
 
 ## 2. 前置凭据与资源清单
@@ -82,7 +82,32 @@ DRY_RUN=0 pnpm cf:upload-r2
 
 ## 5. DNS 接线（DNSPod → Cloudflare）
 
-当前 NS：`mixm.top` → `gregary.dnspod.net`、`david.dnspod.net`。旧 A 记录（`@`/`www`/`api`/`img`/`cloud`/`gray`/`preview`/`test`）均指向 `115.159.159.11`，上线时删除或替换。
+当前 NS：`mixm.top` → `gregary.dnspod.net`、`david.dnspod.net`。
+
+### 5.0 实测审计（2026-12-04，经 `scripts/dnspod.mjs list mixm.top`）
+
+DNSPod API 凭据取自 `.secrets/tencentcloud.env`，**本机仍有效**，记录增删改可脚本执行，无需手动登录控制台。全量 98 条：A 85 / CNAME 5 / TXT 6 / NS 2；其中 ENABLE 22、DISABLE 76（禁用的历史占位主机，保持不动）。
+
+**9 条 ENABLE 且指向旧停机 IP `115.159.159.11`，上线时删除或替换：**
+
+| RecordId | 主机记录 | 类型 | 现值 |
+| --- | --- | --- | --- |
+| 2403690323 | `@` | A | 115.159.159.11 |
+| 2450669260 | `www` | A | 115.159.159.11 |
+| 2450669261 | `api` | A | 115.159.159.11 |
+| 2450669267 | `img` | A | 115.159.159.11 |
+| 2450757602 | `cloud` | A | 115.159.159.11 |
+| 2403690796 | `data.mixm.top` | A | 115.159.159.11 |
+| 2459890953 | `gray` | A | 115.159.159.11 |
+| 2459890924 | `preview` | A | 115.159.159.11 |
+| 2459890947 | `test` | A | 115.159.159.11 |
+
+**其余 ENABLE 记录（本轮保留不动）：**
+- 2 条 DNSPod 默认 NS（方案 A 委派 CF 时才改）。
+- EdgeOne / EdgePages 支线 CNAME：`data` → `data.mixm.top.pages.dnsoe5.com.`；`gy`、`gy.mixm.top` → `gale-engine-landing-6j02gsvv.edgeone.cool.` / `gy.mixm.top.pages.dnsoe5.com.`；`_dnsauth.gy` 校验 CNAME。
+- 6 条 TXT：`edgeonereclaim.*` / `egeonereclaim.*` 归属校验与 `_dnsauth.mim`，属既有 EdgeOne 支线，不在本轮 CF 迁移范围。
+
+脚本纪律：`scripts/dnspod.mjs` 仅支持 list / create / delete；把旧 A 改成 CNAME = 先 `delete` 旧 RecordId（删除前逐条复读当前值），再 `create` 新记录；不做批量盲删。方案 A 的 NS 委派需在 DNSPod 把两条 `@` NS 改为 CF 分配的 nameserver。
 
 ### 方案 A：NS 委派到 Cloudflare（推荐，证书/路由最顺）
 
