@@ -13,6 +13,13 @@
 - **阻断项仍是 Cloudflare 账号凭据**：本机环境变量、`.secrets/`、`~/.wrangler` 登录态、GitHub Secrets、浏览器会话均无 CF 凭据；`mixm.top` NS 仍在 DNSPod（`gregary/dnspod.net` / `david/dnspod.net`），旧子域 A 记录仍指向到期 CVM `115.159.159.11`。DNSPod 解析权限本机已有（`.secrets/tencentcloud.env`，经 `scripts/dnspod.mjs` 实测有效），DNS 增删改可脚本执行。
 - 旧 CVM 生产数据（用户/订单/支付/评论/收藏/地址/会话/OAuth 绑定、本机 pg_dump、`api.env`）未取回，**新库从零，旧生产数据不可恢复**。
 
+### 1.1 2026-12-06 复测（线上不可达现状）
+
+- 实测 `www.mixm.top` / `mixm.top` 仍解析到 `115.159.159.11`，80/443 TCP 全不通（超时）；`api`/`img`/`cloud`/`gray`/`preview`/`test`/`data.mixm.top`(A) 同样钉在旧停机 IP。
+- 存活支线：`data.mixm.top` CNAME → `data.mixm.top.pages.dnsoe5.com`（EdgeOne Pages，200，标题 `Mim`）；`gy` CNAME → EdgeOne landing（443 通，SSL/落地页异常）。该活站是**早期 React/TSX 旧门户**（非当前 Vue uni-app H5），内嵌 API 仍指旧域，数据/登录链路随旧机离线。
+- **决策（2026-12-06）：维持现状**——不改 DNS、不切 EdgeOne 旧门户、不另上静态托管；线上继续不可达，等 CF Token/Account ID 到位后按本手册正式发布。备选出口（GitHub Pages 临时上线当前 H5、切 EdgeOne 旧 React 门面）已评估但未采用，凭据到位前不执行外部写操作。
+
+
 ## 2. 前置凭据与资源清单
 
 | 变量 / 资源 | 用途 | 权限要求（CF 侧） | 存放位置 |
